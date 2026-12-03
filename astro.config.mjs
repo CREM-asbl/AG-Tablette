@@ -118,15 +118,16 @@ export default defineConfig({
         ],
         screenshots: [
           {
-            src: 'images/manifest/screenshot1.webp',
+            src: 'images/manifest/screenshot-1920x1080.png',
             sizes: '1920x1080',
-            type: 'image/webp',
+            type: 'image/png',
             form_factor: 'wide',
           },
           {
-            src: 'images/manifest/screenshot2.webp',
-            sizes: '1280x800',
-            type: 'image/webp',
+            src: 'images/manifest/screenshot-1366x768.png',
+            sizes: '1366x768',
+            type: 'image/png',
+            form_factor: 'narrow',
           },
         ],
         related_applications: [
