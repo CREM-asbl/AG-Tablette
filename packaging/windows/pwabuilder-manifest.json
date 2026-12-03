@@ -1,0 +1,21 @@
+{
+  "$schema": "https://aka.ms/PWABuilder/package-manifest-schema",
+  "generator": "PWABuilder classic package — générer via https://www.pwabuilder.com puis copier ici",
+  "packageId": "9N7GCZKN4404",
+  "name": "Apprenti Géomètre mobile",
+  "launcherName": "AG mobile",
+  "url": "https://ag.crem.be/",
+  "manifestUrl": "https://ag.crem.be/manifest.json",
+  "version": "1.5.29",
+  "publisher": {
+    "displayName": "CREM asbl",
+    "commonName": "CN=À RENSEIGNER (certificat Partner Center)"
+  },
+  "classicPackage": {
+    "generateAppxPackage": true,
+    "generateMsixbundle": true,
+    "targetDeviceFamilies": ["Desktop", "Holographic"],
+    "publisherDisplayName": "CREM asbl",
+    "publisherCommonName": "CN=À RENSEIGNER"
+  }
+}
