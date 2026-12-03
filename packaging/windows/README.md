@@ -18,12 +18,16 @@
 5. Mettre à jour `pwabuilder-manifest.json` (version + publisher CN réel).
 6. Vérifier : `msbuild packaging/windows/MyApp.Store/MyApp.Store.wapproj /p:Configuration=Release /p:UapAppxPackageBuildMode=StoreUpload /p:AppxBundle=Always`.
 
-## CI
+## Publication locale (msstore CLI)
 
-Workflow `.github/workflows/pwa-windows-store.yml` :
-- `workflow_dispatch` + `product_id` (défaut `9N7GCZKN4404`).
-- Build le `wapproj` via `microsoft/setup-msbuild`, upload `.msixupload/.appxupload`.
-- Publie via `msstore submission publish` (secrets `MSSTORE_*`, voir `.github/MSSTORE_SECRETS.md`).
+```powershell
+msstore reconfigure --tenantId $env:MSSTORE_TENANT_ID --sellerId $env:MSSTORE_SELLER_ID --clientId $env:MSSTORE_CLIENT_ID --clientSecret $env:MSSTORE_CLIENT_SECRET
+msstore submission status 9N7GCZKN4404
+msstore submission publish 9N7GCZKN4404
+```
+
+- Identifiants : Entra ID (tenant + app + secret) liée à Partner Center (rôle Manager), jamais commités.
+- `status` d'abord (contrôle), `publish` quand prêt.
 
 ## Resubmit après rejet 10.1.1.3 (Inaccurate Representation)
 
