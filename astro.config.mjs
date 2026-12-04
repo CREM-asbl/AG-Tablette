@@ -23,6 +23,7 @@ export default defineConfig({
         'images/apple-touch-icon.png',
         'images/manifest/maskable_icon.png',
         'images/manifest/icon-512.png',
+        'images/manifest/icon-512-any.png',
       ],
       manifest: {
         version: pkgJson.version,
@@ -44,8 +45,8 @@ export default defineConfig({
         handle_links: 'auto',
         icons: [
           {
-            src: 'images/manifest/maskable_icon.png',
-            sizes: '640x640',
+            src: 'images/manifest/icon-512-any.png',
+            sizes: '512x512',
             type: 'image/png',
             purpose: 'any',
           },
