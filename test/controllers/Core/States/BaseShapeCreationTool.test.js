@@ -104,6 +104,16 @@ vi.mock('../../../../src/controllers/Core/Tools/general', () => ({
 }));
 
 // Concrete class for testing
+class TestCoordinates {
+    constructor(props) {
+        this.x = props.x;
+        this.y = props.y;
+    }
+    toCanvasCoordinates() { return new TestCoordinates({ x: this.x, y: this.y }); }
+    fromCanvasCoordinates() { return new TestCoordinates({ x: this.x, y: this.y }); }
+    dist(other) { return Math.sqrt((other.x - this.x) ** 2 + (other.y - this.y) ** 2); }
+}
+
 class MockCreationTool extends BaseShapeCreationTool {
     constructor() {
         super('mock-create', 'Mock Create', 'mock-family', []);
@@ -196,6 +206,54 @@ describe('BaseShapeCreationTool', () => {
 
         tool.adjustPoint(mockPoint);
         expect(SelectManager.getEmptySelectionConstraints).toHaveBeenCalled();
+    });
+
+    it('snaps constrained point to grid point on constraint', () => {
+        app.settings.magnetismDistance = 10;
+        app.workspace.zoomLevel = 1;
+        app.gridCanvasLayer = {
+            getClosestGridPoint: vi.fn(() => new TestCoordinates({ x: 100, y: 0 })),
+        };
+        const projected = new TestCoordinates({ x: 99, y: 0 });
+        const gridOnConstraint = new TestCoordinates({ x: 100, y: 0 });
+        tool.constraints = {
+            isFree: false,
+            segments: [{ projectionOnSegment: vi.fn(() => gridOnConstraint) }],
+            projectionOnConstraints: vi.fn(() => projected),
+        };
+        vi.mocked(SelectManager.areCoordinatesInMagnetismDistance).mockReturnValue(true);
+        vi.mocked(SelectManager.selectSegment).mockReturnValue(null);
+
+        const point = { coordinates: new TestCoordinates({ x: 98, y: 1 }) };
+        tool.adjustPointConstrained(point);
+
+        expect(point.coordinates.x).toBe(100);
+        expect(point.coordinates.y).toBe(0);
+        delete app.gridCanvasLayer;
+    });
+
+    it('keeps constraint projection when grid point is off constraint', () => {
+        app.settings.magnetismDistance = 10;
+        app.workspace.zoomLevel = 1;
+        app.gridCanvasLayer = {
+            getClosestGridPoint: vi.fn(() => new TestCoordinates({ x: 100, y: 10 })),
+        };
+        const projected = new TestCoordinates({ x: 99, y: 0 });
+        const farProjection = new TestCoordinates({ x: 99, y: 5 });
+        tool.constraints = {
+            isFree: false,
+            segments: [{ projectionOnSegment: vi.fn(() => farProjection) }],
+            projectionOnConstraints: vi.fn(() => projected),
+        };
+        vi.mocked(SelectManager.areCoordinatesInMagnetismDistance).mockReturnValue(true);
+        vi.mocked(SelectManager.selectSegment).mockReturnValue(null);
+
+        const point = { coordinates: new TestCoordinates({ x: 98, y: 1 }) };
+        tool.adjustPointConstrained(point);
+
+        expect(point.coordinates.x).toBe(99);
+        expect(point.coordinates.y).toBe(0);
+        delete app.gridCanvasLayer;
     });
 
     it('refreshes state upper', () => {

@@ -413,6 +413,8 @@ export class BaseShapeCreationTool extends BaseGeometryTool {
       point.coordinates,
     );
 
+    adjustedCoordinates = this.snapConstrainedToGrid(adjustedCoordinates);
+
     // Chercher des intersections avec d'autres segments
     const constraints = SelectManager.getEmptySelectionConstraints().segments;
     constraints.canSelect = true;
@@ -451,6 +453,42 @@ export class BaseShapeCreationTool extends BaseGeometryTool {
     }
 
     point.coordinates = new Coordinates(adjustedCoordinates);
+  }
+
+  snapConstrainedToGrid(adjustedCoordinates) {
+    if (!app.gridCanvasLayer?.getClosestGridPoint) return adjustedCoordinates;
+
+    const gridPoint = app.gridCanvasLayer.getClosestGridPoint(
+      adjustedCoordinates.toCanvasCoordinates(),
+    );
+    if (!gridPoint) return adjustedCoordinates;
+
+    const gridInWorldSpace = gridPoint.fromCanvasCoordinates
+      ? gridPoint.fromCanvasCoordinates()
+      : gridPoint;
+    if (
+      !SelectManager.areCoordinatesInMagnetismDistance(
+        gridInWorldSpace,
+        adjustedCoordinates,
+      )
+    ) {
+      return adjustedCoordinates;
+    }
+
+    if (this.isOnConstraints(gridInWorldSpace)) {
+      return new Coordinates(gridInWorldSpace);
+    }
+    return adjustedCoordinates;
+  }
+
+  isOnConstraints(coordinates) {
+    if (this.constraints.points?.some((pt) => pt.coordinates.equal(coordinates))) {
+      return true;
+    }
+    if (!this.constraints.segments?.length) return false;
+    return this.constraints.segments.some(
+      (seg) => seg.projectionOnSegment(coordinates).dist(coordinates) <= 0.001,
+    );
   }
 
   /**
