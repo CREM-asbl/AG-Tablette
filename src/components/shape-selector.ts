@@ -31,6 +31,7 @@ export class ShapeSelector extends LitElement {
       left: 250px;
       padding: 4px;
       z-index: var(--z-ui-floating-controls);
+      pointer-events: none;
     }
 
     .container {
@@ -42,6 +43,7 @@ export class ShapeSelector extends LitElement {
       /* Le popover est positionne hors du conteneur, il ne doit pas etre coupe */
       overflow: visible;
       border-radius: 8px;
+      pointer-events: auto;
     }
 
     .container.help-highlight {
