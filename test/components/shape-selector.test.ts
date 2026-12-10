@@ -1,4 +1,5 @@
 import { ShapeSelector } from '@components/shape-selector';
+import { ToolUiContainer } from '@components/tool-ui-container';
 import { app, setState } from '@controllers/Core/App';
 import { appActions } from '@store/appState';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -45,11 +46,30 @@ describe('shape-selector', () => {
   it('n a aucun bouton actif par defaut lorsque selectedTemplate est null', () => {
     selector.templatesNames = [{ name: 'Triangle', title: 'Triangle' }];
     selector.selectedTemplate = null;
-    
+
     // On vérifie le comportement attendu en rendant le composant et en testant les propriétés
     selector.requestUpdate();
-    
+
     // Le template est null donc aucun devrait être active
     expect(selector.selectedTemplate).toBeNull();
+  });
+
+  it('laisse passer les clics canvas hors panneau (hote traversable)', () => {
+    const styles = (ShapeSelector as any).styles;
+    const cssText = Array.isArray(styles)
+      ? styles.map((s) => s.cssText ?? String(s)).join('\n')
+      : (styles.cssText ?? String(styles));
+    expect(cssText).toMatch(/:host\s*{[^}]*pointer-events\s*:\s*none/);
+    expect(cssText).toMatch(/\.container\s*{[^}]*pointer-events\s*:\s*auto/);
+  });
+
+  it('ne force pas pointer-events auto sur enfant plein largeur', () => {
+    const styles = (ToolUiContainer as any).styles;
+    const cssText = Array.isArray(styles)
+      ? styles.map((s) => s.cssText ?? String(s)).join('\n')
+      : (styles.cssText ?? String(styles));
+    expect(cssText).not.toMatch(
+      /:host\s*>\s*\*\s*{[^}]*pointer-events\s*:\s*auto/,
+    );
   });
 });

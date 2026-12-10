@@ -18,10 +18,8 @@ export class ToolUiContainer extends SignalWatcher(LitElement) {
       z-index: 1500;
     }
     
-    /* Allow pointer events on children */
-    :host > * {
-      pointer-events: auto;
-    }
+    /* Les enfants (shape-selector, etc.) gerent eux-memes
+       leur zone cliquable : seul leur panneau capte les clics. */
   `;
 
   render() {
