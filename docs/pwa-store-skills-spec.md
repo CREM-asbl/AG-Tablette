@@ -21,7 +21,7 @@ Also add non-active GitHub Actions workflow examples in this repository so futur
 - CI examples: GitHub Actions YAML templates
 
 ## Commands
-- Repo tests: `pnpm test`
+- Repo tests: `pnpm run test`
 - Repo build: `pnpm run build`
 - Bubblewrap init: `bubblewrap init --manifest=https://example.com/manifest.json --directory=android/twa`
 - Bubblewrap update: `bubblewrap update --manifest=android/twa/twa-manifest.json`

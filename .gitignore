@@ -1,6 +1,9 @@
 dist
 build
 node_modules
+package-lock.json
+yarn.lock
+*.orig
 .firebase
 .astro
 *.log

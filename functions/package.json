@@ -1,6 +1,7 @@
 {
   "name": "ag-tablette-functions",
   "version": "1.5.2",
+  "packageManager": "pnpm@10.0.0",
   "description": "Firebase Functions pour AG-Tablette - signalement d'erreurs",
   "main": "lib/index.js",
   "scripts": {

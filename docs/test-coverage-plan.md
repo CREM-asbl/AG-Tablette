@@ -90,7 +90,7 @@
 - ✅ `Point.test.js` (Coordinates) créé — 2 tests passés
 - ✅ `Segment.test.js` créé — 4 tests passés
 - ✅ `Shape.test.js` créé — 1 test passé
-- Remarque: Couverture à réévaluer via `npm run test:coverage`
+- Remarque: Couverture à réévaluer via `pnpm run test:coverage`
 
 ---
 
@@ -197,7 +197,7 @@
 - **Couverture globale:** 33.3% (+12.9% depuis le début à 20.4%)
 
 ### État de la couverture globale
-**Résultats de `npm run test:coverage` (19 novembre 2025 - 10h23) :**
+**Résultats de `pnpm run test:coverage` (19 novembre 2025 - 10h23) :**
 
 - **Couverture globale:** 33.3% statements (+12.9% depuis 20.4%)
 - **Modules critiques atteints :**

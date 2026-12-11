@@ -100,10 +100,10 @@ Tous les tests passent et valident le comportement attendu.
 
 ### Commandes pour valider les corrections
 ```bash
-npm test test/controllers/Rotation/RotationTool.test.js
-npm test test/controllers/Rotation/RotationIntegration.test.js
-npm test test/controllers/Rotation/RotationArcSelection.test.js
-npm test test/controllers/Rotation/  # Tous les tests de rotation
+pnpm run test -- test/controllers/Rotation/RotationTool.test.js
+pnpm run test -- test/controllers/Rotation/RotationIntegration.test.js
+pnpm run test -- test/controllers/Rotation/RotationArcSelection.test.js
+pnpm run test -- test/controllers/Rotation/  # Tous les tests de rotation
 ```
 
 ## Types d'arcs maintenant supportés pour la sélection directe

@@ -5,9 +5,9 @@
   "mcpServers": {
     "memory": {
       "type": "stdio",
-      "command": "npx",
+      "command": "pnpm",
       "args": [
-        "-y",
+        "dlx",
         "@modelcontextprotocol/server-memory@latest"
       ],
       "env": {
@@ -16,31 +16,32 @@
     },
     "sequentialthinking": {
       "type": "stdio",
-      "command": "npx",
+      "command": "pnpm",
       "args": [
-        "-y",
+        "dlx",
         "@modelcontextprotocol/server-sequential-thinking@latest"
       ]
     },
     "playwright": {
-      "command": "npx",
+      "command": "pnpm",
       "args": [
+        "dlx",
         "@playwright/mcp@latest"
       ]
     },
     "firebase": {
       "type": "stdio",
-      "command": "npx",
+      "command": "pnpm",
       "args": [
-        "-y",
+        "dlx",
         "firebase-tools@latest",
         "experimental:mcp"
       ]
     },
     "context7": {
-      "command": "npx",
+      "command": "pnpm",
       "args": [
-        "-y",
+        "dlx",
         "@upstash/context7-mcp@latest"
       ],
       "type": "stdio"

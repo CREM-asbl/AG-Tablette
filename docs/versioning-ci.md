@@ -17,5 +17,5 @@ node scripts/bump-version.mjs   # ou : pnpm version:bump
 
 ## Tests
 ```bash
-pnpm vitest run test/scripts/bump-version.test.js
+pnpm run test -- test/scripts/bump-version.test.js
 ```

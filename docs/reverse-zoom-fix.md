@@ -93,10 +93,10 @@ Les tests vérifient :
 
 ```bash
 # Tous les tests de ReverseTool
-npm test -- test/controllers/Reverse/
+pnpm run test -- test/controllers/Reverse/
 
 # Tests spécifiques au zoom
-npm test -- test/controllers/Reverse/ReverseZoom.test.js
+pnpm run test -- test/controllers/Reverse/ReverseZoom.test.js
 ```
 
 ## Impact
