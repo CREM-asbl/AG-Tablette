@@ -98,7 +98,7 @@ console.log('Debug info');
 ### Commandes de test
 ```bash
 # Tests unitaires
-pnpm test                 # Exécuter une fois
+pnpm run test              # Exécuter une fois
 pnpm run test:watch       # Mode watch
 pnpm run test:coverage    # Avec couverture
 

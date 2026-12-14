@@ -2,7 +2,7 @@
 
 `product_id` : `9N7GCZKN4404`. Détail : `packaging/windows/README.md`.
 
-- [ ] `pnpm dev:e2e` puis `node scripts/capture-store-screenshots.mjs` → 2 PNG conformes (1920x1080 + 1366x768, vraie UI FR).
+- [ ] `pnpm run dev:e2e` puis `node scripts/capture-store-screenshots.mjs` → 2 PNG conformes (1920x1080 + 1366x768, vraie UI FR).
 - [ ] `node scripts/sync-windows-packaging-version.mjs` → version alignée sur `package.json`.
 - [ ] wapproj présent ? Sinon PWABuilder classic package → extraire dans `packaging/windows/MyApp.Store/`.
 - [ ] `msbuild packaging/windows/MyApp.Store/MyApp.Store.wapproj /p:Configuration=Release /p:UapAppxPackageBuildMode=StoreUpload /p:AppxBundle=Always`.

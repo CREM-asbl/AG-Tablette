@@ -14,7 +14,7 @@
 
 #### 2. Dépendance de couverture installée
 - ✅ Installation de `@vitest/coverage-v8@^3.2.4` (compatible vitest 3.x)
-- **Impact** : `npm run test:coverage` fonctionne maintenant
+- **Impact** : `pnpm run test:coverage` fonctionne maintenant
 
 #### 3. Corrections des tests
 - ✅ Export de `configureSaveOptions` dans `SaveFileManager.js`
@@ -23,7 +23,7 @@
 - **Impact** : Réduction de 37 à 31 tests échouants (-16%)
 
 #### 4. README.md mis à jour
-- ✅ Correction des commandes (`npm start` → `npm run dev`)
+- ✅ Correction des commandes (`pnpm start` → `pnpm run dev`)
 - ✅ Suppression références obsolètes (Polymer, open-wc)
 - ✅ Documentation de la stack moderne (Astro, Lit Elements)
 - ✅ Ajout des sections structurées avec emojis
@@ -43,7 +43,7 @@
 - ✅ Installation de `prettier@^3.6.2`
 - ✅ Configuration `.prettierrc.json` créée
 - ✅ Fichier `.prettierignore` créé
-- ✅ Scripts npm ajoutés : `format` et `format:check`
+- ✅ Scripts pnpm ajoutés : `format` et `format:check`
 - **Impact** : Formatage de code automatisé disponible
 
 #### 7. Guide de contribution créé
@@ -71,7 +71,7 @@ Erreurs eqeqeq détectées : ~50 occurrences (maintenant en 'error')
 
 ### Sécurité
 ```
-Vulnérabilités npm : 0 (maintenu)
+Vulnérabilités dépendances : 0 (maintenu)
 ```
 
 ### Documentation
@@ -93,7 +93,7 @@ Fichiers ajoutés/modifiés :
 - **Effort** : Moyen (plusieurs sprints)
 
 #### 2. Optimisation du bundle
-- **Action** : Auditer avec `npm run build -- --analyze`
+- **Action** : Auditer avec `pnpm run build -- --analyze`
 - **Action** : Implémenter dynamic imports pour popups
 - **Action** : Optimiser assets `public/images/`
 - **Effort** : Moyen
@@ -119,33 +119,33 @@ Fichiers ajoutés/modifiés :
 ### Prettier
 ```bash
 # Formater tout le code source
-npm run format
+pnpm run format
 
 # Vérifier le formatage sans modifier
-npm run format:check
+pnpm run format:check
 ```
 
 ### Tests avec couverture
 ```bash
 # Rapport de couverture complet
-npm run test:coverage
+pnpm run test:coverage
 ```
 
 ### Lint strict
 ```bash
 # Les erreurs eqeqeq sont maintenant bloquantes
-npm run lint
+pnpm run lint
 
 # Auto-fix (ne corrige pas eqeqeq automatiquement)
-npm run lint:fix
+pnpm run lint:fix
 ```
 
 ## 📝 Actions de suivi recommandées
 
 ### Immédiat (cette semaine)
-1. ✅ Exécuter `npm run format` sur tout le code
+1. ✅ Exécuter `pnpm run format` sur tout le code
 2. ✅ Corriger les erreurs `eqeqeq` détectées (~50 occurrences)
-3. ✅ Vérifier que `npm run test:all` passe après corrections
+3. ✅ Vérifier que `pnpm run test:all` passe après corrections
 
 ### Court terme (2 semaines)
 4. Corriger les 31 tests échouants restants

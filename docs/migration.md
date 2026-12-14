@@ -98,7 +98,7 @@ La migration vers une approche TDD a nécessité la mise en place d'un nouvel en
 1.  **Installation des dépendances :**
     *   `vitest` : Le framework de test.
     *   `jsdom` : Pour simuler un environnement DOM pour les tests de composants web.
-    *   Dépendances associées (implicitement ou explicitement gérées par `npm install`).
+    *   Dépendances associées (implicitement ou explicitement gérées par `pnpm install`).
 
 2.  **Configuration de Vitest (`vitest.config.ts`) :**
     *   Mise en place de l'environnement `jsdom`.

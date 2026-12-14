@@ -77,7 +77,7 @@ src/
 
 ### Tests
 ```bash
-pnpm test          # Vitest (unit tests) - Requis avant chaque commit
+pnpm run test          # Vitest (unit tests) - Requis avant chaque commit
 pnpm run test:playwright # E2E tests (Playwright)
 ```
 

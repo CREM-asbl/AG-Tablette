@@ -10,7 +10,7 @@
 
 ### 1. Formatage du code avec Prettier ✅
 
-**Action** : Exécution de `npm run format`
+**Action** : Exécution de `pnpm run format`
 
 **Résultats** :
 - 191 fichiers formatés automatiquement
@@ -26,7 +26,7 @@
 
 ### 2. Audit des erreurs eqeqeq ✅
 
-**Analyse** : Exécution de `npm run lint` avec règle stricte
+**Analyse** : Exécution de `pnpm run lint` avec règle stricte
 
 **Résultats** :
 - **927 erreurs eqeqeq détectées** (comparaisons `==` au lieu de `===`)
@@ -125,7 +125,7 @@ AMÉLIORATION: +24 tests qui passent (+14.5%)
 - Templates PR et commits
 
 **README.md** (mis à jour) :
-- ✅ Commandes corrigées (`npm run dev` au lieu de `npm start`)
+- ✅ Commandes corrigées (`pnpm run dev` au lieu de `pnpm start`)
 - ✅ Références obsolètes supprimées (Polymer, open-wc)
 - ✅ Stack moderne documentée (Astro, Lit Elements)
 - ✅ Structure claire avec sections et emojis
@@ -199,7 +199,7 @@ node_modules/
    - Viser 80%+ de couverture globale
 
 5. **Audit bundle size**
-   - Exécuter `npm run build -- --analyze`
+   - Exécuter `pnpm run build -- --analyze`
    - Implémenter lazy loading pour popups
 
 ### Moyen terme (2-3 mois)
@@ -216,19 +216,19 @@ node_modules/
 
 ## 🛠️ Outils mis en place
 
-### Nouveaux scripts npm disponibles
+### Nouveaux scripts pnpm disponibles
 
 ```bash
 # Formatage
-npm run format           # Formater tout le code
-npm run format:check     # Vérifier le formatage
+pnpm run format           # Formater tout le code
+pnpm run format:check     # Vérifier le formatage
 
 # Tests avec couverture
-npm run test:coverage    # Rapport de couverture complet
+pnpm run test:coverage    # Rapport de couverture complet
 
 # Linting strict
-npm run lint             # Erreurs eqeqeq bloquantes maintenant
-npm run lint:fix         # Auto-fix (sauf eqeqeq)
+pnpm run lint             # Erreurs eqeqeq bloquantes maintenant
+pnpm run lint:fix         # Auto-fix (sauf eqeqeq)
 ```
 
 ### Fichiers de configuration

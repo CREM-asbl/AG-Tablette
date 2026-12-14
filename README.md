@@ -28,7 +28,7 @@ pnpm run build
 pnpm run deploy
 
 # Déployer sur le canal beta
-pnpm run deploy:beta3
+pnpm run deploy:beta
 ```
 
 ### Déploiement CI (OIDC)
@@ -87,7 +87,7 @@ gcloud iam service-accounts add-iam-policy-binding $SA \
 
 ```bash
 # Tests unitaires (Vitest)
-pnpm test
+pnpm run test
 pnpm run test:watch
 pnpm run test:coverage
 
