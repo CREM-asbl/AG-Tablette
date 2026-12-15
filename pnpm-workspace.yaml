@@ -8,3 +8,7 @@ allowBuilds:
   sharp: true
 minimumReleaseAgeExclude:
   - firebase-tools@15.34.1
+overrides:
+  '@grpc/grpc-js': '>=1.13.6'
+publicHoistPattern:
+  - workbox-window
