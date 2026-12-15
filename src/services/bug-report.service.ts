@@ -9,14 +9,12 @@
  * - Silencieux en PROD, off en DEV
  * - Base légale: intérêt légitime (stabilité/qualité)
  *
- * Le rapport est envoyé vers la Firebase Function `reportBug` qui :
+ * Le rapport est envoyé vers l'endpoint Astro `POST /api/report-bug` qui :
  * - Crée l'issue GitHub (CREM-asbl/AG-Tablette)
  * - Enregistre dans Firestore `bugs` (historique)
  */
 
-// Firebase imports are dynamic (lazy) to avoid circular chunk dependencies
-// They are loaded only when actually sending a report
-import config from '../firebase/firebase-config.json';
+export const BUG_REPORT_ENDPOINT = '/api/report-bug';
 
 export type Severity = 'S0' | 'S1' | 'S2' | 'S3';
 export type Mode = 'silent' | 'off';
@@ -123,18 +121,9 @@ export function shouldReport(fingerprint: string, severity: Severity): boolean {
 }
 
 /**
- * Obtenir la connexion Firebase (réutilise l'app existante)
- * Les imports Firebase sont chargés dynamiquement pour éviter les dépendances circulaires
- */
-async function getFirebaseApp() {
-  const { getApp, getApps, initializeApp } = await import('firebase/app');
-  return getApps().length > 0 ? getApp() : initializeApp(config);
-}
-
-/**
- * Appeler la Firebase Function `reportBug` pour créer l'issue GitHub
- * et enregistrer le rapport dans Firestore.
- * Le token GitHub est géré côté serveur (functions config), pas dans le code.
+ * Envoyer le rapport vers l'endpoint Astro `POST /api/report-bug`
+ * (crée l'issue GitHub + enregistre Firestore côté serveur).
+ * Le token GitHub reste côté serveur, jamais dans le code client.
  */
 async function sendReportViaFunction(payload: {
   severity: Severity;
@@ -147,12 +136,20 @@ async function sendReportViaFunction(payload: {
   extra: Record<string, any> | null;
   sessionId: string;
 }): Promise<{ bugDocId: string }> {
-  const app = await getFirebaseApp();
-  const { getFunctions, httpsCallable } = await import('firebase/functions');
-  const functions = getFunctions(app);
-  const callable = httpsCallable(functions, 'reportBug');
-  const result = await callable(payload);
-  return (result.data as any) ?? { bugDocId: 'unknown' };
+  const response = await fetch(BUG_REPORT_ENDPOINT, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    const text = await response.text().catch(() => '');
+    throw new Error(`Report endpoint error ${response.status} : ${text.slice(0, 500)}`);
+  }
+  const result = (await response.json()) as { ok?: boolean; bugDocId?: string; error?: string };
+  if (!result?.ok || !result.bugDocId) {
+    throw new Error(result?.error ?? 'Réponse endpoint invalide');
+  }
+  return { bugDocId: result.bugDocId };
 }
 
 /**

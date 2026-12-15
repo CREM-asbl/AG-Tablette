@@ -14,7 +14,7 @@
 ### Stack technique
 ```
 Frontend: Astro + Lit Elements + TypeScript/JavaScript
-Backend: Firebase (Auth, Firestore, Storage, Functions)
+Backend: Firebase (Auth, Firestore, Storage) + endpoint Astro SSR (`POST /api/report-bug`)
 Testing: Vitest (unit) + Playwright (E2E)
 Outils: @lit-labs/signals, ESLint, Prettier, Service Worker
 ```
