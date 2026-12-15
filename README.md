@@ -21,67 +21,39 @@ pnpm run start-emulators
 ## 🏗️ Build & Déploiement
 
 ```bash
-# Créer le build de production
+# Créer le build de production (serveur Node + assets prerendered)
 pnpm run build
 
-# Déployer sur Firebase
-pnpm run deploy
+# Lancer le serveur de production en local (même entrée qu'App Hosting)
+pnpm run start
 
-# Déployer sur le canal beta
-pnpm run deploy:beta
+# Déployer les règles uniquement (le site est déployé par App Hosting, voir ci-dessous)
+pnpm run deploy:rules
 ```
 
-### Déploiement CI (OIDC)
+### Déploiement Firebase App Hosting (auto au push)
 
-Le push sur `master` déclenche `deploy-production` : lint → tests unitaires → build → e2e → bump de version → déploiement Firebase Hosting.
+Le site est hébergé par **Firebase App Hosting** (backend `ag-tablette`, projet
+`apprenti-geometre`) : un push sur `master` déclenche automatiquement le build
+(Cloud Build, `pnpm run build`) et le rollout du service Cloud Run. Les pages
+Astro sont prerendered (`export const prerender = true`) ; seul l'endpoint
+`POST /api/report-bug` est rendu côté serveur (adapter
+`@apphosting/astro-adapter`, même pattern que le backend `site-agm`).
 
-Le workflow `CI/CD` peut aussi être lancé manuellement (onglet **Actions** → *CI/CD* → *Run workflow*) avec l'input `version_type` (`patch`, `minor` ou `major`) : le job `deploy-manual` exécute la même chaîne puis pousse le bump de version et le tag sur `master`. Le dispatch doit partir de la branche `master` : depuis une autre branche, `deploy-manual` échoue immédiatement (`Verify dispatch ref is master`) pour éviter de pousser un bump et un tag sur `master` avec le contenu de cette branche.
+GitHub Actions ne déploie plus rien : le workflow **CI** lance les tests
+unitaires et le build sur les PR (gate avant merge), App Hosting déploie après
+merge. Les canaux de preview App Hosting (par PR/branche) remplacent l'ancien
+site `ag-beta` / `deploy:beta`.
 
-L'authentification utilise **Workload Identity Federation** (OIDC) : aucun token longue durée en secret GitHub. Le déploiement échoue maintenant si les secrets OIDC sont absents (plus de skip silencieux).
+Procédure complète d'installation du backend, secret `GITHUB_BUG_TOKEN`,
+domaine `ag.crem.be`, smoke tests et rollbacks : **[docs/app-hosting.md](docs/app-hosting.md)**.
 
-**Prérequis GCP (à faire une seule fois)**
-
-```bash
-PROJECT_ID=apprenti-geometre
-PROJECT_NUMBER=$(gcloud projects describe $PROJECT_ID --format='value(projectNumber)')
-SA=github-actions-deploy@${PROJECT_ID}.iam.gserviceaccount.com
-POOL=github-actions
-PROVIDER=github-actions
-
-# 1. Service account
-gcloud iam service-accounts create github-actions-deploy \
-  --project=$PROJECT_ID \
-  --display-name="GitHub Actions deploy"
-
-# 2. Rôles nécessaires au déploiement Hosting
-gcloud projects add-iam-policy-binding $PROJECT_ID \
-  --member="serviceAccount:$SA" \
-  --role="roles/firebasehosting.admin"
-
-# 3. Pool Workload Identity Federation + provider GitHub OIDC
-gcloud iam workload-identity-pools create $POOL \
-  --project=$PROJECT_ID \
-  --location="global" \
-  --display-name="GitHub Actions"
-
-gcloud iam workload-identity-pools providers create-oidc $PROVIDER \
-  --project=$PROJECT_ID \
-  --location="global" \
-  --workload-identity-pool=$POOL \
-  --display-name="GitHub Actions OIDC" \
-  --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.repository_owner=assertion.repository_owner" \
-  --issuer-uri="https://token.actions.githubusercontent.com"
-
-# 4. Autoriser le repo à endosser la service account
-gcloud iam service-accounts add-iam-policy-binding $SA \
-  --project=$PROJECT_ID \
-  --role="roles/iam.workloadIdentityUser" \
-  --member="principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${POOL}/attribute.repository/CREM-asbl/AG-Tablette"
-
-# 5. Secrets GitHub (Settings → Secrets and variables → Actions)
-#    GCP_WORKLOAD_IDENTITY_PROVIDER = projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${POOL}/providers/${PROVIDER}
-#    GCP_SERVICE_ACCOUNT           = ${SA}
-```
+> Historique : jusqu'en décembre 2026, le déploiement passait par Firebase
+> Hosting classique + l'expérimentation CLI `webframeworks` (job
+> `deploy-production` en OIDC). Ce pipeline a cassé le 15/12/2026 (prod en 404,
+> fichiers sous `/client/` + `/server/`) et a été remplacé par App Hosting.
+> Les secrets GitHub `GCP_WORKLOAD_IDENTITY_PROVIDER` / `GCP_SERVICE_ACCOUNT`
+> et le service account `github-actions-deploy` ne sont plus utilisés.
 
 ## 🧪 Tests
 
