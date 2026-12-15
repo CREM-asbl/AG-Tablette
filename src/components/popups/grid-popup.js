@@ -161,7 +161,6 @@ class GridPopup extends LitElement {
       },
       { once: true },
     );
-    // window.addEventListener('settings-changed', this.updateProperties.bind(this)); // Supprimé
   }
 
   submit() {

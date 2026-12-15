@@ -1,3 +1,5 @@
+import { appStarted } from '../../../store/appState';
+import { watchSignal } from '../../../utils/watch-signal.js';
 import { app } from '../App';
 import { Workspace } from '../Objects/Workspace';
 
@@ -16,12 +18,10 @@ export const setWorkspaceFromObject = async (data, center = true) => {
   await ws.initFromObject(data, center);
 };
 
-window.addEventListener(
-  'app-started',
-  () => {
-    if (!app.fileFromServer) {
-      window.dispatchEvent(new CustomEvent('reset-selection-constraints'));
-    }
-  },
-  { once: true },
-);
+// Au démarrage (signal appStarted), hors fichier venu du serveur,
+// réinitialiser les contraintes de sélection.
+watchSignal(appStarted, (started) => {
+  if (started && !app.fileFromServer) {
+    window.dispatchEvent(new CustomEvent('reset-selection-constraints'));
+  }
+});

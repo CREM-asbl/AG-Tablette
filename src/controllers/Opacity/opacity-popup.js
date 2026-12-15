@@ -1,10 +1,10 @@
 import '@components/color-button';
 import '@styles/popup-variables.css';
+import { SignalWatcher } from '@lit-labs/signals';
 import { css, html, LitElement } from 'lit';
-import { appActions } from '../../store/appState';
-import { app } from '../Core/App';
+import { appActions, settings } from '../../store/appState';
 
-class OpacityPopup extends LitElement {
+class OpacityPopup extends SignalWatcher(LitElement) {
   constructor() {
     super();
 
@@ -18,21 +18,7 @@ class OpacityPopup extends LitElement {
       },
     );
 
-    this.updateProperties = () => {
-      this.opacity = app.settings.shapeOpacity;
-    };
-    this.updateProperties();
-
-    this.eventHandler = () => {
-      this.updateProperties();
-    };
-    window.addEventListener('settings-changed', this.eventHandler);
-  }
-
-  static get properties() {
-    return {
-      opacity: Number,
-    };
+    // Réactif via SignalWatcher : render() relit le signal `settings`.
   }
 
   static styles = css`
@@ -70,6 +56,7 @@ class OpacityPopup extends LitElement {
 
 
   render() {
+    const opacity = settings.get().shapeOpacity;
     return html`
       <template-popup>
         <h2 slot="title">Opacité</h2>
@@ -81,13 +68,13 @@ class OpacityPopup extends LitElement {
               id="opacity_popup_select"
               @change="${this.changeOpacity}"
             >
-              <option value="0" ?selected="${this.opacity === 0}">
+              <option value="0" ?selected="${opacity === 0}">
                 transparent
               </option>
-              <option value="0.7" ?selected="${this.opacity === 0.7}">
+              <option value="0.7" ?selected="${opacity === 0.7}">
                 semi-transparent
               </option>
-              <option value="1" ?selected="${this.opacity === 1}">opaque</option>
+              <option value="1" ?selected="${opacity === 1}">opaque</option>
             </select>
           </div>
         </div>
@@ -115,7 +102,6 @@ class OpacityPopup extends LitElement {
 
   close() {
     this.remove();
-    window.removeEventListener('settings-changed', this.eventHandler);
   }
 
   submitAndClose() {

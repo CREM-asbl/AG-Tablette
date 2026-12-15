@@ -1,15 +1,12 @@
 import '@components/color-button';
 import '@components/popups/template-popup';
 import '@styles/popup-variables.css';
+import { SignalWatcher } from '@lit-labs/signals';
 import { css, html, LitElement } from 'lit';
-import { appActions } from '../../store/appState';
-import { app } from '../Core/App';
+import { appActions, settings } from '../../store/appState';
 import { range } from '../Core/Tools/general';
 
-class DividePopup extends LitElement {
-  static properties = {
-    parts: Number,
-  };
+class DividePopup extends SignalWatcher(LitElement) {
 
   static styles = css`
     .field {
@@ -47,16 +44,13 @@ class DividePopup extends LitElement {
 
   constructor() {
     super();
-    this.parts = Number(app.settings.numberOfDivisionParts) || 2;
-    this.handleStateChanged = () => {
-      this.parts = Number(app.settings.numberOfDivisionParts) || 2;
-    };
+    // Réactif via SignalWatcher : render() relit le signal `settings`.
     this.handleClosePopup = () => this.submitAndClose();
   }
 
 
   render() {
-    const selectedParts = Number(this.parts) || 2;
+    const selectedParts = Number(settings.get().numberOfDivisionParts) || 2;
     return html`
       <template-popup>
         <h2 slot="title">Diviser</h2>
@@ -86,19 +80,16 @@ class DividePopup extends LitElement {
   }
 
   firstUpdated() {
-    window.addEventListener('state-changed', this.handleStateChanged);
     window.addEventListener('close-popup', this.handleClosePopup);
   }
 
   disconnectedCallback() {
-    window.removeEventListener('state-changed', this.handleStateChanged);
     window.removeEventListener('close-popup', this.handleClosePopup);
     super.disconnectedCallback();
   }
 
   changeNumberOfParts(event) {
     const numberOfDivisionParts = Number(event.target.value);
-    this.parts = numberOfDivisionParts;
     appActions.updateSettings({ numberOfDivisionParts });
   }
 

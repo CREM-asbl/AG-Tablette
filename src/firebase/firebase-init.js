@@ -19,12 +19,14 @@ import {
 } from 'firebase/firestore';
 import { getPerformance } from 'firebase/performance';
 import { getDownloadURL, getMetadata, getStorage, ref } from 'firebase/storage';
+import { appStarted } from '../store/appState.js';
 import {
   getActivity,
   getAllModules,
   getAllThemes,
   saveActivity,
 } from '../utils/indexeddb-activities.js';
+import { watchSignal } from '../utils/watch-signal.js';
 import config from './firebase-config.json';
 
 const firebaseApp = initializeApp(config);
@@ -99,15 +101,16 @@ export async function openFileFromServer(activityName) {
       const fileDownloadedObject = results[1].value;
 
       // Si l'application est déjà démarrée, on parse directement le fichier
-      // sinon on attend l'événement app-started
+      // sinon on attend le signal appStarted
       if (app.started) {
         OpenFileManager.parseFile(fileDownloadedObject, activityName);
       } else {
-        window.addEventListener(
-          'app-started',
-          () => OpenFileManager.parseFile(fileDownloadedObject, activityName),
-          { once: true },
-        );
+        const dispose = watchSignal(appStarted, (started) => {
+          if (started) {
+            dispose();
+            OpenFileManager.parseFile(fileDownloadedObject, activityName);
+          }
+        });
       }
     } else {
       throw new Error(`Fichier non trouvé: ${activityName}`);

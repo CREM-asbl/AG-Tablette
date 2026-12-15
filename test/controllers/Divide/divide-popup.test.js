@@ -24,6 +24,7 @@ vi.mock('../../../src/controllers/Core/App', () => ({
 
 vi.mock('../../../src/store/appState', () => ({
   appActions: appActionsMock,
+  settings: { get: () => ({ numberOfDivisionParts: 3 }) },
 }));
 
 vi.mock('../../../src/controllers/Core/Tools/general', () => ({

@@ -201,10 +201,6 @@ export class SolutionCheckerTool extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    this.tangramLegacyListener = app.addListener(
-      'tangram-changed',
-      this.handler.bind(this),
-    );
     this.tangramSignalListener = app.addListener(
       'tangram:state-changed',
       this.handler.bind(this),
@@ -232,7 +228,6 @@ export class SolutionCheckerTool extends LitElement {
     this.stateMenu.close();
     closeForbiddenCanvas();
     app.removeListener('objectSelected', this.objectSelectedId);
-    app.removeListener('tangram-changed', this.tangramLegacyListener);
     app.removeListener('tangram:state-changed', this.tangramSignalListener);
     app.removeListener('tangram:state-changed', this.tangramLevelListener);
     app.removeListener('tangram:level-menu-clicked', this.levelMenuListener);
@@ -277,7 +272,7 @@ export class SolutionCheckerTool extends LitElement {
     }
 
     if (
-      ['tangram-changed', 'tangram:state-changed'].includes(event.type) &&
+      event.type === 'tangram:state-changed' &&
       ['check', 'uncheck'].includes(currentTangramStep) &&
       !app.fullHistory.isRunning
     ) {

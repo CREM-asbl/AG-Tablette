@@ -465,8 +465,14 @@ export const initFullHistoryManager = () => {
   window.addEventListener('tool-updated', () => {
     FullHistoryManager.addStep('tool-updated', { detail: app.tool });
   });
-  window.addEventListener('settings-changed', () => {
-    FullHistoryManager.addStep('settings-changed', { detail: app.settings });
+  // Enregistrement synchrone sur l'événement signal-era émis par
+  // appActions.updateSettings (après le set du signal) : préserve l'ordre
+  // chronologique des étapes pour le rejeu. Le type d'étape enregistré
+  // reste 'settings-changed' (compatibilité des fichiers sauvegardés).
+  window.addEventListener('settings:updated', () => {
+    FullHistoryManager.addStep('settings-changed', {
+      detail: { ...settings.get() },
+    });
   });
 
   window.addEventListener('start-browsing', () => {
