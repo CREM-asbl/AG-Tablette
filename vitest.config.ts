@@ -20,7 +20,6 @@ export default defineConfig({
       alias: {
         '@components': path.resolve(import.meta.dirname, './src/components'),
         '@controllers': path.resolve(import.meta.dirname, './src/controllers'),
-        '@core': path.resolve(import.meta.dirname, './src/core'),
         '@layouts': path.resolve(import.meta.dirname, './src/layouts'),
         '@services': path.resolve(import.meta.dirname, './src/services'),
         '@styles': path.resolve(import.meta.dirname, './src/styles'),

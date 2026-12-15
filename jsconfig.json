@@ -10,9 +10,6 @@
       "@controllers/*": [
         "src/controllers/*"
       ],
-      "@core/*": [
-        "src/core/*"
-      ],
       "@store/*": [
         "src/store/*"
       ],

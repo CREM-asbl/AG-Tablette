@@ -68,7 +68,7 @@ function collectContext() {
   return {
     version: (import.meta as any).env?.APP_VERSION ?? 'unknown',
     route: location.pathname,
-    tool: (window as any)?.app?.tools?.current ?? (window as any)?.app?.activeTool ?? null,
+    tool: (window as any)?.app?.tool?.name ?? (window as any)?.app?.tools?.current ?? (window as any)?.app?.activeTool ?? null,
     online: navigator.onLine,
     sw: !!navigator.serviceWorker?.controller,
     userAgent: navigator.userAgent,
@@ -279,7 +279,7 @@ export async function reportError(
           }
         }
 
-        // Envoyer vers la Firebase Function (crée l'issue GitHub + Firestore)
+        // Envoyer vers l'endpoint Astro /api/report-bug (crée l'issue GitHub + Firestore)
         await sendReportViaFunction({
           severity,
           message: message.slice(0, 500),

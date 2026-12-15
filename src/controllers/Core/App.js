@@ -2,13 +2,19 @@ import { resetToolsVisibility, tools } from '@store/tools';
 import {
   activeTool,
   appActions,
+  appLoading,
+  appStarted,
+  appVersion,
   currentEnvironment,
   currentStep,
   environmentConfig,
   filename,
+  fileToOpen,
   fullHistoryState,
   historyState,
+  nextGroupColorIdx,
   settings,
+  stepSinceSave,
   tangramState,
   toolState,
   workspaceData
@@ -97,65 +103,11 @@ export class App {
     /** @type {object | null} L'outil actuellement sélectionné par l'utilisateur */
     this.tool = null;
 
-    /** @type {Settings} Paramètres de l'application */
-    this.settings = {
-      magnetismDistance: 20,
-      selectionDistance: 20,
-      precision: 1.5,
-      maxZoomLevel: 10,
-      minZoomLevel: 0.1,
-      mainMenuWidth: 250,
-      constraintsDrawColor: '#080',
-      temporaryDrawColor: '#E90CC8',
-      referenceDrawColor: '#a6dbff',
-      referenceDrawColor2: '#4a88b2',
-
-      geometryTransformationAnimationDuration: 2,
-      geometryTransformationAnimation: false,
-
-      automaticAdjustment: true,
-      areShapesPointed: true,
-      shapesSize: 2,
-      numberOfDivisionParts: 2,
-      numberOfRegularPoints: 3,
-      shapesDrawColor: '#ff0000',
-      shapeOpacity: 0.7,
-      scalarNumerator: 1,
-      scalarDenominator: 1,
-    };
-
-    /** @type {HistoryState} Historique des actions de l'utilisateur */
-    this.history = {
-      index: -1,
-      steps: [],
-      startSituation: null,
-      startSettings: { ...this.settings },
-    };
-
-    /** @type {FullHistoryState} Historique complet pour la relecture des actions */
-    this.fullHistory = {
-      index: 0,
-      actionIndex: 0,
-      numberOfActions: 0,
-      steps: [],
-      isRunning: false,
-    };
-
-    /** @type {TangramState} État spécifique à l'outil Tangram */
-    this.tangram = {
-      isSilhouetteShown: false,
-    };
-
-    /** @type {boolean} Indique si une action a été effectuée depuis la dernière sauvegarde */
-    this.stepSinceSave = false;
-    /** @type {boolean} Indique si l'application a démarré */
-    this.started = false;
-    /** @type {boolean} Indique si l'application est en cours de chargement */
-    this.appLoading = false;
-    /** @type {number} Index pour la prochaine couleur de groupe à assigner */
-    this.nextGroupColorIdx = 0;
-    /** @type {string} Numéro de version de l'application */
-    this.version = '1.0.0';
+    // Les propriétés settings, history, fullHistory, tangram, filename,
+    // stepSinceSave, started, appLoading, version, environment,
+    // workspaceData, nextGroupColorIdx et fileToOpen sont déléguées aux
+    // signaux Lit (voir les getters/setters ci-dessous) : plus aucun champ
+    // dupliqué à synchroniser, app.settings === settings.get() en permanence.
 
     this.workspace = new Workspace();
 
@@ -179,6 +131,50 @@ export class App {
     initSaveFileEventListener(this);
     initSelectManager(this);
   }
+
+  // --- Propriétés déléguées aux signaux Lit (source de vérité unique) ---
+  // Les lectures/écritures historiques (app.settings.x, app.history, ...)
+  // restent compatibles : le getter renvoie l'objet du signal, dont les
+  // mutations directes de propriétés restent visibles comme avant.
+
+  get settings() { return settings.get(); }
+  set settings(value) { settings.set(value); }
+
+  get history() { return historyState.get(); }
+  set history(value) { historyState.set(value); }
+
+  get fullHistory() { return fullHistoryState.get(); }
+  set fullHistory(value) { fullHistoryState.set(value); }
+
+  get tangram() { return tangramState.get(); }
+  set tangram(value) { tangramState.set(value); }
+
+  get filename() { return filename.get(); }
+  set filename(value) { filename.set(value); }
+
+  get stepSinceSave() { return stepSinceSave.get(); }
+  set stepSinceSave(value) { stepSinceSave.set(value); }
+
+  get started() { return appStarted.get(); }
+  set started(value) { appStarted.set(value); }
+
+  get appLoading() { return appLoading.get(); }
+  set appLoading(value) { appLoading.set(value); }
+
+  get version() { return appVersion.get(); }
+  set version(value) { appVersion.set(value); }
+
+  get environment() { return currentEnvironment.get(); }
+  set environment(value) { currentEnvironment.set(value); }
+
+  get workspaceData() { return workspaceData.get(); }
+  set workspaceData(value) { workspaceData.set(value); }
+
+  get nextGroupColorIdx() { return nextGroupColorIdx.get(); }
+  set nextGroupColorIdx(value) { nextGroupColorIdx.set(value); }
+
+  get fileToOpen() { return fileToOpen.get(); }
+  set fileToOpen(value) { fileToOpen.set(value); }
 
   /**
    * Ajoute un écouteur d'événements à la fenêtre et le stocke pour pouvoir le supprimer ultérieurement.
@@ -241,8 +237,9 @@ export const app = new App();
 if (typeof window !== 'undefined') {
   window.app = app;
 
-  // Pont de compatibilité SYNCHRONE
-  // On écoute les événements émis par appActions pour mettre à jour l'objet app immédiatement
+  // Pont de compatibilité legacy : app.tool (objet dérivé) est reconstruit
+  // à chaque changement d'outil, et les événements émis par appActions sont
+  // redispatchés sous leurs noms historiques (tool-changed, settings-changed…).
 
   const syncTool = () => {
     const toolName = activeTool.get();
@@ -284,24 +281,25 @@ if (typeof window !== 'undefined') {
   window.addEventListener('tool-step-changed', syncTool);
   window.addEventListener('tool-template-changed', syncTool);
 
+  // Les valeurs ne sont plus copiées sur `app` (getters déléguant aux
+  // signaux, voir ci-dessus) : ces écouteurs se contentent de redispatcher
+  // les événements legacy consommés par les outils/popups, et de capturer
+  // la situation de départ de l'historique quand le canvas est prêt.
+
   window.addEventListener('settings:updated', () => {
-    app.settings = settings.get();
     window.dispatchEvent(new CustomEvent('settings-changed', { detail: app }));
     window.dispatchEvent(new CustomEvent('state-changed', { detail: app }));
   });
   window.addEventListener('history:state-changed', () => {
-    app.history = historyState.get();
     window.dispatchEvent(new CustomEvent('history-changed', { detail: app }));
     window.dispatchEvent(new CustomEvent('state-changed', { detail: app }));
   });
 
   window.addEventListener('app:full-history-changed', () => {
-    app.fullHistory = fullHistoryState.get();
     window.dispatchEvent(new CustomEvent('state-changed', { detail: app }));
   });
 
   window.addEventListener('environment:changed', () => {
-    app.environment = currentEnvironment.get();
     const startSituation = app.workspace?.data;
     if (
       app.environment &&
@@ -316,22 +314,13 @@ if (typeof window !== 'undefined') {
   });
 
   window.addEventListener('tangram:state-changed', () => {
-    app.tangram = tangramState.get();
     window.dispatchEvent(new CustomEvent('tangram-changed', { detail: app }));
     window.dispatchEvent(new CustomEvent('state-changed', { detail: app }));
   });
 
-  window.addEventListener('app:filename-changed', (e) => {
-    app.filename = e.detail.filename;
-  });
-
-  window.addEventListener('app:step-since-save-changed', (e) => {
-    app.stepSinceSave = e.detail.stepSinceSave;
-  });
-
   window.addEventListener('app:started-changed', (e) => {
-    app.started = e.detail.started;
-    if (app.started) {
+    const started = e.detail?.started ?? appStarted.get();
+    if (started) {
       // Capturer startSituation maintenant que le canvas est prêt (canvasWidth/Height valides)
       if (app.environment) {
         const currentSituation = app.history.startSituation;
@@ -364,17 +353,12 @@ if (typeof window !== 'undefined') {
   });
 
   window.addEventListener('workspace:updated', () => {
-    app.workspaceData = workspaceData.get();
     window.dispatchEvent(new CustomEvent('state-changed', { detail: app }));
   });
 
-  // Synchronisation initiale
+  // État initial : les getters lisent déjà les signaux, seul l'outil
+  // dérivé (app.tool) doit être construit une première fois.
   syncTool();
-  app.settings = settings.get();
-  app.history = historyState.get();
-  app.fullHistory = fullHistoryState.get();
-  app.tangram = tangramState.get();
-  app.filename = filename.get();
 
   initHistoryManager();
   initFullHistoryManager();

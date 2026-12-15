@@ -50,19 +50,17 @@ src/
 - **Langue** : Français pour les noms de classes/méthodes métier.
 - **Format** : Lit Elements pour les composants, classes ES6 pour la logique.
 - **Imports** : Chemins absolus configurés dans `jsconfig.json`.
-- **Performance** : Utiliser `PerformanceSystem.js` pour wrapper les opérations lourdes.
-
-### Gestion des erreurs
-- **Validation** : Utiliser `ValidationSystem.js` avant traitement.
-- **Tooling** : Utiliser `safeUpdateStep(step)` dans les contrôleurs pour changer d'état de manière sécurisée.
+- **Performance** : Utiliser `PerformanceManager.js` (tracé Firebase Performance) pour wrapper les opérations lourdes.
+- **Validation** : Gardes simples et explicites (pas de système générique) ; `safeUpdateStep(step)` dans les contrôleurs pour changer d'état de manière sécurisée.
+- **Erreurs** : `reportError()` (`src/services/bug-report.service.ts`) aux points critiques → endpoint Astro `POST /api/report-bug` (issue GitHub + Firestore `bugs` côté serveur). Ne jamais écrire dans Firestore depuis le client pour les rapports (rules : écriture serveur seule).
 
 ## 🔧 Systèmes centraux
 
-### PerformanceSystem.js
-- **Rôle** : Monitoring des performances, métriques.
+### État (signaux Lit)
+- **Rôle** : `src/store/appState.js` est la source de vérité unique. `app.settings`, `app.history`, `app.environment`, etc. (dans `src/controllers/Core/App.js`) sont des getters/setters déléguant aux signaux — ne pas réintroduire de champs dupliqués ni de listeners de copie.
 
-### ValidationSystem.js
-- **Rôle** : Validation des données et états (Fail-fast).
+### Performance
+- **Rôle** : `src/utils/PerformanceManager.js` (throttle/debounce/memoize + Firebase Performance en production). L'ancien `src/core/` (ValidationSystem/PerformanceSystem) a été supprimé : ne pas le recréer.
 
 ### Canvas Architecture
 - **Layers** : Système multi-couches (main, upper, background, grid/tangram, invisible).

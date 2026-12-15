@@ -277,6 +277,19 @@ export async function syncActivitiesInBackground(forceSync = false): Promise<voi
         }
       }
 
+      // Rafraîchir les caches mémoire (signaux thèmes/modules) depuis IndexedDB :
+      // chemin unique de sync — activity-sync persiste, notions-cache recharge.
+      try {
+        const { initializeCachesFromIndexedDB } =
+          await import('./notions-cache.service');
+        await initializeCachesFromIndexedDB();
+      } catch (cacheError) {
+        utils.warn(
+          'Actualisation des caches mémoire thèmes/modules échouée, rechargement au prochain démarrage:',
+          cacheError,
+        );
+      }
+
       utils.log(
         `Synchronisation terminée: ${addedCount} nouvelles activités, ${serverThemes.length} thèmes, modules synchronisés.`,
       );

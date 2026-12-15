@@ -1,7 +1,6 @@
 import '@components/canvas-container';
 import '@components/popups/contextual-popover';
 import '@components/popups/notification';
-import { bugSend } from '@controllers/Bugs';
 import '@layouts/ag-menu';
 import { SignalWatcher } from '@lit-labs/signals';
 import { css, html, LitElement } from 'lit';
@@ -10,6 +9,7 @@ import '../components/sync-status-indicator.ts';
 import '../components/tool-ui-container.ts';
 import { app } from '../controllers/Core/App';
 import { OpenFileManager } from '../controllers/Core/Managers/OpenFileManager';
+import { reportError } from '../services/bug-report.service';
 import { activeTool, fileToOpen, filename } from '../store/appState';
 
 @customElement('ag-main')
@@ -147,8 +147,8 @@ class AGMain extends SignalWatcher(LitElement) {
 
     if (!globalWindow.__agNotionsCacheInitialized) {
       globalWindow.__agNotionsCacheInitialized = true;
-      const { initializeNotionsCacheBootstrap } = await import('../services/notions-cache-bootstrap');
-      initializeNotionsCacheBootstrap().catch((error) => {
+      const { initializeCachesFromIndexedDB } = await import('../services/notions-cache.service');
+      initializeCachesFromIndexedDB().catch((error) => {
         console.warn("Erreur lors de l'initialisation des caches:", error);
       });
     }
@@ -211,9 +211,17 @@ class AGMain extends SignalWatcher(LitElement) {
       }
     });
 
-    window.onerror = (a, b, c, d, e) => {
-      bugSend(a, b, c, d, e);
+    // Erreurs globales : remontées via le service de bug-report (endpoint
+    // Astro POST /api/report-bug, dédupliqué/échantillonné, désactivé en dev).
+    // L'ancien Bugs.js écrivait directement dans Firestore, désormais refusé
+    // par les rules (écriture serveur seule sur la collection `bugs`).
+    window.onerror = (message, src, line, col, error) => {
       if (location.hostname === 'localhost') return false;
+      void reportError(error ?? String(message), {
+        severity: 'S2',
+        source: 'unknown',
+        extra: { src: String(src ?? ''), line, col },
+      });
       return true;
     };
   }
