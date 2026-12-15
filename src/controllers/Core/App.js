@@ -1,12 +1,11 @@
-import { resetToolsVisibility, tools } from '@store/tools';
+import { resetToolsVisibility } from '@store/tools';
 import {
-  activeTool,
   appActions,
   appLoading,
   appStarted,
+  appTool,
   appVersion,
   currentEnvironment,
-  currentStep,
   environmentConfig,
   filename,
   fileToOpen,
@@ -16,7 +15,6 @@ import {
   settings,
   stepSinceSave,
   tangramState,
-  toolState,
   workspaceData
 } from '../../store/appState';
 import { resetKitVisibility } from '../../store/kit';
@@ -100,12 +98,9 @@ export class App {
     /** @type {number | null} Hauteur du canvas */
     this.canvasHeight = null;
 
-    /** @type {object | null} L'outil actuellement sélectionné par l'utilisateur */
-    this.tool = null;
-
     // Les propriétés settings, history, fullHistory, tangram, filename,
     // stepSinceSave, started, appLoading, version, environment,
-    // workspaceData, nextGroupColorIdx et fileToOpen sont déléguées aux
+    // workspaceData, nextGroupColorIdx, fileToOpen et tool sont déléguées aux
     // signaux Lit (voir les getters/setters ci-dessous) : plus aucun champ
     // dupliqué à synchroniser, app.settings === settings.get() en permanence.
 
@@ -176,9 +171,14 @@ export class App {
   get fileToOpen() { return fileToOpen.get(); }
   set fileToOpen(value) { fileToOpen.set(value); }
 
+  // app.tool est une projection calculée des signaux d'outil (appTool) :
+  // pas d'instance stockée ni de dispatch tool-changed/tool-updated, les
+  // lectures renvoient toujours l'état courant des signaux.
+  get tool() { return appTool.get(); }
+
   /**
    * Ajoute un écouteur d'événements à la fenêtre et le stocke pour pouvoir le supprimer ultérieurement.
-   * @param {string} listenerName - Le nom de l'événement (ex: 'click', 'tool-changed').
+   * @param {string} listenerName - Le nom de l'événement (ex: 'click', 'canvasMouseDown').
    * @param {Function} func - La fonction callback à exécuter lorsque l'événement est déclenché.
    * @returns {string} Un ID unique pour l'écouteur d'événement ajouté, utile pour le supprimer.
    */
@@ -237,54 +237,13 @@ export const app = new App();
 if (typeof window !== 'undefined') {
   window.app = app;
 
-  // Pont de compatibilité legacy : app.tool (objet dérivé) est reconstruit
-  // à chaque changement d'outil et redispatché en tool-changed/tool-updated
-  // (encore consommés par les outils et FullHistoryManager). Les autres
-  // propriétés sont lues directement sur les signaux, sans événement.
-
-  const syncTool = () => {
-    const toolName = activeTool.get();
-    const step = currentStep.get();
-    const state = toolState.get();
-    const toolInfo = tools.get().find((t) => t.name === toolName);
-
-    const oldToolName = app.tool?.name;
-    const previousFamily = app.tool?.selectedFamily || null;
-    const previousTemplate = app.tool?.selectedTemplate || null;
-
-    app.tool = {
-      ...(app.tool || {}),
-      ...state,
-      name: toolName,
-      currentStep: step,
-      selectedFamily:
-        toolName === oldToolName
-          ? (state.selectedFamily ?? previousFamily ?? null)
-          : (state.selectedFamily ?? null),
-      // Priorité au template venant du state si fourni, sinon fallback sur le précédent.
-      selectedTemplate:
-        toolName === oldToolName
-          ? (state.selectedTemplate ?? previousTemplate ?? null)
-          : (state.selectedTemplate ?? null),
-      title: toolInfo?.title,
-      type: toolInfo?.type,
-    };
-
-    if (toolName !== oldToolName) {
-      window.dispatchEvent(new CustomEvent('tool-changed', { detail: app }));
-    }
-    window.dispatchEvent(new CustomEvent('tool-updated', { detail: app }));
-  };
-
-  window.addEventListener('tool:activated', syncTool);
-  window.addEventListener('tool:state-changed', syncTool);
-  window.addEventListener('tool-step-changed', syncTool);
-  window.addEventListener('tool-template-changed', syncTool);
-
   // Capture de la situation de départ de l'historique quand le canvas est
   // prêt (changement d'environnement ou démarrage). Les consommateurs des
-  // anciens événements settings-changed/state-changed/app-started lisent
-  // désormais les signaux directement (SignalWatcher / watchSignal).
+  // anciens événements legacy (settings-changed, tool-changed, ...) lisent
+  // désormais les signaux directement (SignalWatcher / watchSignal) ou les
+  // événements émis par appActions après chaque set de signal
+  // (TOOL_SIGNAL_EVENTS, voir src/utils/tool-events.js). app.tool est un
+  // getter calculé (appTool), il n'y a plus rien à synchroniser ici.
 
   window.addEventListener('environment:changed', () => {
     const startSituation = app.workspace?.data;
@@ -332,10 +291,6 @@ if (typeof window !== 'undefined') {
       }
     }
   });
-
-  // État initial : les getters lisent déjà les signaux, seul l'outil
-  // dérivé (app.tool) doit être construit une première fois.
-  syncTool();
 
   initHistoryManager();
   initFullHistoryManager();

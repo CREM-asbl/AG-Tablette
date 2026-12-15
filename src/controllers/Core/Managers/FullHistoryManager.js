@@ -3,6 +3,7 @@ import {
   createTimelineStep,
 } from '../../../services/TimelineService';
 import { appActions, fullHistoryState, historyState, settings, tangramState } from '../../../store/appState';
+import { TOOL_SIGNAL_EVENTS } from '../../../utils/tool-events';
 import { gridStore } from '../../../store/gridStore';
 import { app } from '../App';
 import { Coordinates } from '../Objects/Coordinates';
@@ -459,11 +460,24 @@ export const initFullHistoryManager = () => {
     FullHistoryManager.addStep('close-popup', event),
   );
 
-  window.addEventListener('tool-changed', () => {
-    FullHistoryManager.addStep('tool-changed', { detail: app.tool });
-  });
-  window.addEventListener('tool-updated', () => {
-    FullHistoryManager.addStep('tool-updated', { detail: app.tool });
+  // Enregistrement synchrone sur les événements signal-era émis par
+  // appActions après chaque set des signaux d'outil : préserve l'ordre
+  // chronologique des étapes pour le rejeu (même raison que pour
+  // settings:updated ci-dessous). Les types d'étapes enregistrés restent
+  // 'tool-changed' (nom d'outil différent du précédent événement) puis
+  // 'tool-updated' : rejeu et fichiers sauvegardés inchangés.
+  let previousToolName = null;
+  const recordToolEvent = () => {
+    const detail = { ...app.tool };
+    const toolName = detail.name ?? null;
+    if (toolName !== previousToolName) {
+      FullHistoryManager.addStep('tool-changed', { detail });
+    }
+    previousToolName = toolName;
+    FullHistoryManager.addStep('tool-updated', { detail });
+  };
+  TOOL_SIGNAL_EVENTS.forEach((eventName) => {
+    window.addEventListener(eventName, recordToolEvent);
   });
   // Enregistrement synchrone sur l'événement signal-era émis par
   // appActions.updateSettings (après le set du signal) : préserve l'ordre

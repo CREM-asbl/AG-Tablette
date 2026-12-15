@@ -5,10 +5,14 @@ import { helpConfigRegistry } from '@services/HelpConfigRegistry';
 import { appActions } from '@store/appState';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@lit-labs/signals', () => ({
-  computed: vi.fn((cb) => ({ get: cb })),
-  signal: vi.fn((val) => ({ get: () => val, set: vi.fn() })),
-}));
+vi.mock('@lit-labs/signals', async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    computed: vi.fn((cb) => ({ get: cb })),
+    signal: vi.fn((val) => ({ get: () => val, set: vi.fn() })),
+  };
+});
 
 vi.mock('@controllers/Core/App', () => {
   const setState = vi.fn();

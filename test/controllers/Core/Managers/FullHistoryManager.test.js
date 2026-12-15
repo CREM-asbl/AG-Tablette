@@ -83,7 +83,7 @@ vi.mock('../../../../src/store/gridStore', () => ({
 }));
 
 import { app } from '../../../../src/controllers/Core/App';
-import { FullHistoryManager } from '../../../../src/controllers/Core/Managers/FullHistoryManager';
+import { FullHistoryManager, initFullHistoryManager } from '../../../../src/controllers/Core/Managers/FullHistoryManager';
 import { appActions, fullHistoryState } from '../../../../src/store/appState';
 
 describe('FullHistoryManager', () => {
@@ -302,5 +302,53 @@ describe('FullHistoryManager', () => {
       actionIndex: 0,
       index: 0,
     });
+  });
+
+  it('records tool-changed then tool-updated on signal-era tool events', () => {
+    vi.mocked(fullHistoryState.get).mockReturnValue({
+      index: 0,
+      actionIndex: 0,
+      numberOfActions: 1,
+      isRunning: false,
+      steps: [],
+    });
+    app.tool = {
+      name: 'move',
+      currentStep: 'listen',
+      title: 'Glisser',
+      type: 'move',
+    };
+
+    initFullHistoryManager();
+    window.dispatchEvent(new CustomEvent('tool:activated'));
+
+    const recordedTypes = vi
+      .mocked(appActions.setFullHistoryState)
+      .mock.calls.map(([{ steps }]) => steps[0]?.type);
+    expect(recordedTypes).toEqual(['tool-changed', 'tool-updated']);
+
+    const [, updatedCall] = vi.mocked(appActions.setFullHistoryState).mock.calls;
+    expect(updatedCall[0].steps[0].detail).toMatchObject({
+      name: 'move',
+      currentStep: 'listen',
+      title: 'Glisser',
+    });
+
+    // Même outil : seul tool-updated est enregistré ensuite.
+    vi.clearAllMocks();
+    vi.mocked(fullHistoryState.get).mockReturnValue({
+      index: 0,
+      actionIndex: 0,
+      numberOfActions: 1,
+      isRunning: false,
+      steps: [],
+    });
+    app.tool = { ...app.tool, currentStep: 'move' };
+    window.dispatchEvent(new CustomEvent('tool-step-changed'));
+
+    const nextTypes = vi
+      .mocked(appActions.setFullHistoryState)
+      .mock.calls.map(([{ steps }]) => steps[0]?.type);
+    expect(nextTypes).toEqual(['tool-updated']);
   });
 });

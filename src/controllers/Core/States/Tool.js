@@ -1,5 +1,4 @@
-import { computed } from '@lit-labs/signals';
-import { activeTool, currentStep, toolState } from '../../../store/appState';
+import { TOOL_SIGNAL_EVENTS } from '../../../utils/tool-events';
 import { app } from '../App';
 
 const REPLAY_ALLOWED_TOOL_TYPES = new Set([
@@ -32,11 +31,22 @@ export class Tool {
 
     this.handler = (event) => this.eventHandler(event);
 
-    window.addEventListener('tool-updated', this.handler);
+    // Réaction synchrone aux changements d'outil : les événements
+    // signal-era sont émis par appActions après chaque set des signaux
+    // d'outil (voir TOOL_SIGNAL_EVENTS). Un watchSignal différé/microtask
+    // casserait l'enchaînement synchrone des étapes (garde _executingStep)
+    // et le rejeu FullHistory. Les valeurs se lisent via app.tool,
+    // projection calculée des signaux.
+    this.toolSignalHandler = () => this.handleToolUpdated();
+    TOOL_SIGNAL_EVENTS.forEach((eventName) => {
+      window.addEventListener(eventName, this.toolSignalHandler);
+    });
   }
 
   dispose() {
-    window.removeEventListener('tool-updated', this.handler);
+    TOOL_SIGNAL_EVENTS.forEach((eventName) => {
+      window.removeEventListener(eventName, this.toolSignalHandler);
+    });
   }
 
   /**
@@ -95,57 +105,62 @@ export class Tool {
     app.removeListener('canvasLongPress', this.longPressId);
   }
 
-  eventHandler(event) {
-    if (event.type === 'tool-updated') {
-      const tool = app.tool;
-      if (!tool) {
-        this.isActive = false;
-        this.end();
+  /**
+   * Réagit à un changement d'outil/étape/état d'outil (signaux lus via
+   * app.tool) : exécute l'étape courante si cet outil est actif, termine
+   * l'outil s'il vient d'être désactivé.
+   */
+  handleToolUpdated() {
+    const tool = app.tool;
+    if (!tool) {
+      this.isActive = false;
+      this.end();
+      return;
+    }
+
+    if (tool.name === this.name) {
+      this.isActive = true;
+      const step = tool.currentStep;
+
+      if (!step) return;
+
+      // Garde-fou contre la récursion synchrone de la même étape
+      if (this._executingStep === step) return;
+
+      if (
+        app.fullHistory?.isRunning &&
+        !REPLAY_ALLOWED_TOOL_TYPES.has(this.type)
+      ) {
         return;
       }
 
-      if (tool.name === this.name) {
-        this.isActive = true;
-        const step = tool.currentStep;
-
-        if (!step) return;
-
-        // Garde-fou contre la récursion synchrone de la même étape
-        if (this._executingStep === step) return;
-
-        if (
-          app.fullHistory?.isRunning &&
-          !REPLAY_ALLOWED_TOOL_TYPES.has(this.type)
-        ) {
-          return;
+      if (typeof this[step] === 'function') {
+        try {
+          this._executingStep = step;
+          this[step]();
+        } finally {
+          this._executingStep = null;
         }
-
-        if (typeof this[step] === 'function') {
-          try {
-            this._executingStep = step;
-            this[step]();
-          } finally {
-            this._executingStep = null;
-          }
-        }
-      } else if (this.isActive) {
-        this.isActive = false;
-        this.end();
       }
+    } else if (this.isActive) {
+      this.isActive = false;
+      this.end();
+    }
+  }
+
+  eventHandler(event) {
+    if (event.type === 'objectSelected') {
+      this.objectSelected(event.detail.object);
+    } else if (
+      ['canvasTouchStart', 'canvasTouchMove', 'canvasTouchEnd'].includes(
+        event.type,
+      )
+    ) {
+      this[event.type](event.detail.touches);
+    } else if (event.type === 'canvasMouseWheel') {
+      this[event.type](event.detail.deltaY);
     } else {
-      if (event.type === 'objectSelected') {
-        this.objectSelected(event.detail.object);
-      } else if (
-        ['canvasTouchStart', 'canvasTouchMove', 'canvasTouchEnd'].includes(
-          event.type,
-        )
-      ) {
-        this[event.type](event.detail.touches);
-      } else if (event.type === 'canvasMouseWheel') {
-        this[event.type](event.detail.deltaY);
-      } else {
-        this[event.type]();
-      }
+      this[event.type]();
     }
   }
 }

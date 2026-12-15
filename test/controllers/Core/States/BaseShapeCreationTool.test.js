@@ -4,10 +4,14 @@ import { SelectManager } from '../../../../src/controllers/Core/Managers/SelectM
 import { BaseShapeCreationTool } from '../../../../src/controllers/Core/States/BaseShapeCreationTool';
 import { appActions } from '../../../../src/store/appState';
 
-vi.mock('@lit-labs/signals', () => ({
-    computed: vi.fn((cb) => ({ get: cb })),
-    signal: vi.fn((val) => ({ get: () => val, set: vi.fn() })),
-}));
+vi.mock('@lit-labs/signals', async (importOriginal) => {
+    const actual = await importOriginal();
+    return {
+        ...actual,
+        computed: vi.fn((cb) => ({ get: cb })),
+        signal: vi.fn((val) => ({ get: () => val, set: vi.fn() })),
+    };
+});
 
 const { mockCurrentStepGet } = vi.hoisted(() => ({
     mockCurrentStepGet: vi.fn(() => 'start')

@@ -5,8 +5,8 @@ import { describe, it, expect, beforeEach } from 'vitest';
 
 describe('SignalSyncService Integration', () => {
     beforeEach(() => {
-        // Reset app state
-        app.tool = null;
+        // Reset app state (app.tool est une projection des signaux)
+        appActions.setActiveTool(null);
         app.workspace.zoomLevel = 1;
         app.workspace.translateOffset = { x: 0, y: 0 };
         signalSyncService.init(app);

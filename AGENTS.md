@@ -57,7 +57,7 @@ src/
 ## 🔧 Systèmes centraux
 
 ### État (signaux Lit)
-- **Rôle** : `src/store/appState.js` est la source de vérité unique. `app.settings`, `app.history`, `app.environment`, etc. (dans `src/controllers/Core/App.js`) sont des getters/setters déléguant aux signaux — ne pas réintroduire de champs dupliqués ni de listeners de copie.
+- **Rôle** : `src/store/appState.js` est la source de vérité unique. `app.settings`, `app.history`, `app.environment`, etc. (dans `src/controllers/Core/App.js`) sont des getters/setters déléguant aux signaux — ne pas réintroduire de champs dupliqués ni de listeners de copie. `app.tool` est un getter en lecture seule déléguant au computed `appTool` (projection de `activeTool`/`toolState`/`currentStep`) : ne pas l'assigner ; les changements d'outil se signalent via les événements `appActions` (`TOOL_SIGNAL_EVENTS`, `src/utils/tool-events.js`), plus aucun dispatch `tool-changed`/`tool-updated`.
 
 ### Performance
 - **Rôle** : `src/utils/PerformanceManager.js` (throttle/debounce/memoize + Firebase Performance en production). L'ancien `src/core/` (ValidationSystem/PerformanceSystem) a été supprimé : ne pas le recréer.
