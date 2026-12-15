@@ -210,7 +210,6 @@ export default defineConfig({
       alias: {
         '@components': resolve(__dirname, './src/components'),
         '@controllers': resolve(__dirname, './src/controllers'),
-        '@core': resolve(__dirname, './src/core'),
         '@store': resolve(__dirname, './src/store'),
         '@styles': resolve(__dirname, './src/styles'),
         '@utils': resolve(__dirname, './src/utils'),
@@ -235,7 +234,7 @@ export default defineConfig({
             if (id.includes('src/controllers')) return 'controllers';
             if (id.includes('src/components')) return 'components';
             if (id.includes('src/store')) return 'store';
-            if (id.includes('src/utils') || id.includes('src/core') || id.includes('src/services'))
+            if (id.includes('src/utils') || id.includes('src/services'))
               return 'utils';
           },
         },

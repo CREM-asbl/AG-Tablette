@@ -116,11 +116,9 @@ export const settings = signal({
 });
 
 export const nextGroupColorIdx = signal(0);
-export const bugs = signal([]);
 
 // Signaux pour l'interface utilisateur
 export const notifications = signal([]);
-export const dialogs = signal([]);
 export const filename = signal('');
 export const fileToOpen = signal(null);
 export const helpSelected = signal(getInitialHelpSelected());
@@ -231,11 +229,6 @@ export const appActions = {
     window.dispatchEvent(
       new CustomEvent('app:step-since-save-changed', { detail: { stepSinceSave: value } }),
     );
-  },
-
-  addBug: (bugId) => {
-    const current = bugs.get();
-    bugs.set([...current, bugId]);
   },
 
   setHelpSelected: (selected) => {
@@ -443,7 +436,6 @@ export const resetWorkspaceState = () => {
   });
   // On ne reset pas les settings ici pour garder la grille et les options
   notifications.set([]);
-  dialogs.set([]);
   filename.set('');
   // Keep help mode preference unchanged; it is an explicit user choice.
   tangramState.set({
@@ -527,7 +519,6 @@ export const exportAppState = () => {
     settings: settings.get(),
     ui: {
       notifications: notifications.get(),
-      dialogs: dialogs.get(),
     },
     history: historyState.get(),
   };

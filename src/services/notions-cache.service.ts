@@ -3,7 +3,6 @@ import {
   getAllModules,
   getAllThemes,
   saveModule,
-  saveTheme,
 } from '../utils/indexeddb-activities.js';
 
 export async function initializeCachesFromIndexedDB() {
@@ -39,23 +38,6 @@ export async function initializeCachesFromIndexedDB() {
   }
 }
 
-export async function saveThemesToIndexedDB(themes) {
-  try {
-    for (const theme of themes) {
-      let serializableTheme;
-      try {
-        serializableTheme = JSON.parse(JSON.stringify(theme));
-      } catch (err) {
-        console.warn('Thème non sérialisable ignoré:', theme.id, err);
-        continue;
-      }
-      await saveTheme(theme.id, serializableTheme);
-    }
-  } catch (error) {
-    console.warn('Erreur lors de la sauvegarde des thèmes:', error);
-  }
-}
-
 export async function saveModulesToIndexedDB(modules, themeId) {
   try {
     for (const module of modules) {
@@ -69,72 +51,7 @@ export async function saveModulesToIndexedDB(modules, themeId) {
   }
 }
 
-export async function syncAllThemesAndModules() {
-  if (!navigator.onLine) {
-    return;
-  }
-
-  try {
-    const { findAllThemes, getModulesDocFromTheme, debugFirebaseModules } =
-      await import('../firebase/firebase-init');
-
-    await debugFirebaseModules();
-
-    const themes = await findAllThemes();
-
-    if (themes && themes.length > 0) {
-      await saveThemesToIndexedDB(themes);
-      cachedThemes.set(themes);
-      const allSequences = [];
-
-      for (const theme of themes) {
-        try {
-          const modules = await getModulesDocFromTheme(theme.id);
-
-          if (modules && modules.length > 0) {
-            await saveModulesToIndexedDB(modules, theme.id);
-            allSequences.push({ theme: theme.id, modules });
-          } else {
-            const cached = cachedModulesByTheme
-              .get()
-              .find((sequence) => sequence.theme === theme.id);
-            if (cached && cached.modules?.length > 0) {
-              allSequences.push(cached);
-            } else {
-              console.warn(
-                `⚠️ Aucun module disponible pour le thème '${theme.id}' (ni en ligne, ni en cache).`,
-              );
-            }
-          }
-        } catch (err) {
-          console.error(
-            `❌ Erreur lors de la récupération des modules pour le thème '${theme.id}':`,
-            err,
-          );
-
-          const cached = cachedModulesByTheme
-            .get()
-            .find((sequence) => sequence.theme === theme.id);
-          if (cached && cached.modules?.length > 0) {
-            allSequences.push(cached);
-          }
-        }
-      }
-
-      if (allSequences.length > 0) {
-        cachedModulesByTheme.set(allSequences);
-      } else {
-        console.warn(
-          "Aucun module n'a pu être synchronisé, cache mémoire conservé.",
-        );
-      }
-    } else {
-      console.warn('Aucun thème trouvé lors de la synchronisation globale.');
-    }
-  } catch (error) {
-    console.warn(
-      'Erreur lors de la synchronisation globale des thèmes/modules:',
-      error,
-    );
-  }
-}
+// Note : la synchronisation serveur des thèmes/modules est assurée par
+// activity-sync.ts (syncActivitiesInBackground), qui persiste dans IndexedDB
+// puis ré-appelle initializeCachesFromIndexedDB() pour rafraîchir les signaux
+// mémoire. Il n'y a donc pas de second chemin de sync ici.

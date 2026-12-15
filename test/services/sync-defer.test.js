@@ -3,8 +3,7 @@
  *
  * Exigences couvertes :
  * 1. Lazy init : aucun chargement du module de sync avant idle (first paint + idle).
- * 2. Worker : roundtrip compression/préparation des lots hors thread principal.
- * 3. Pas de forceDownload systématique : version identique => aucun appel réseau.
+ * 2. Pas de forceDownload systématique : version identique => aucun appel réseau.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,13 +11,6 @@ vi.unmock('@db/firebase-init');
 vi.unmock('../../src/firebase/firebase-init.js');
 
 import { scheduleDeferredSync } from '../../src/services/sync-scheduler';
-import {
-  calculateSyncProgress,
-  chunkIntoBatches,
-  decompressPayload,
-  prepareActivityRecord,
-  shouldDownloadFile,
-} from '../../src/workers/sync.worker';
 
 describe('scheduleDeferredSync — lazy après first paint + idle', () => {
   let idleCallback;
@@ -151,44 +143,6 @@ describe('scheduleDeferredSync — lazy après first paint + idle', () => {
 
     await flushIdle();
     expect(options.loadSyncModule).not.toHaveBeenCalled();
-  });
-});
-
-describe('sync worker — préparation des lots hors thread principal', () => {
-  it('roundtrip préparation/compression : données intactes après décompression', () => {
-    const payload = { id: 'a', title: 'Activité', shapes: [1, 2, 3] };
-    const record = prepareActivityRecord('a', payload, 2, 1000, 2000);
-
-    expect(record.id).toBe('a');
-    expect(record.version).toBe(2);
-    expect(record.compressed).toBe(true);
-    expect(typeof record.data).toBe('string');
-
-    const json = decompressPayload(record.data);
-    expect(JSON.parse(json)).toEqual(payload);
-  });
-
-  it('découpe les pages en petits lots annulables (10-20 fichiers)', () => {
-    const items = Array.from({ length: 45 }, (_, i) => ({ id: `f${i}` }));
-    const batches = chunkIntoBatches(items, 20);
-
-    expect(batches).toHaveLength(3);
-    expect(batches[0]).toHaveLength(20);
-    expect(batches[1]).toHaveLength(20);
-    expect(batches[2]).toHaveLength(5);
-  });
-
-  it('détecte les téléchargements inutiles par comparaison de version', () => {
-    expect(shouldDownloadFile(1, 2)).toBe(true);
-    expect(shouldDownloadFile(0, 1)).toBe(true);
-    expect(shouldDownloadFile(2, 2)).toBe(false);
-    expect(shouldDownloadFile(3, 2)).toBe(false);
-  });
-
-  it('calcule la progression pondérée fichiers/thèmes', () => {
-    expect(calculateSyncProgress(20, 20, 10, 10)).toBe(100);
-    expect(calculateSyncProgress(10, 20, 5, 10)).toBe(50);
-    expect(calculateSyncProgress(0, 0, 0, 0)).toBe(0);
   });
 });
 

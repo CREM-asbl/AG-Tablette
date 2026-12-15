@@ -10,8 +10,9 @@ export const CACHE_CONFIG = {
   MAX_THEMES: 50, // Pas de limite actuellement
   MAX_MODULES: 200, // Pas de limite actuellement
 
-  // Stratégies d'éviction
-  EVICTION_STRATEGY: 'LRU', // LRU (Least Recently Used) ou FIFO
+  // Stratégie d'éviction (LRU uniquement : seule la moins récemment utilisée
+  // est supprimée, FIFO/LFU n'étaient jamais activées)
+  EVICTION_STRATEGY: 'LRU',
   EVICTION_BATCH_SIZE: 20, // Supprimer 20 activités d'un coup pour éviter les suppressions fréquentes
 
   // Seuils d'alerte
@@ -47,78 +48,28 @@ export function validateCacheConfig() {
   }
 }
 
-// Strategies d'éviction
-export const EVICTION_STRATEGIES = {
-  /**
-   * Least Recently Used - Supprime les activités les moins récemment utilisées
-   */
-  LRU: {
-    name: 'LRU',
-    description: 'Supprime les activités les moins récemment utilisées',
+// Stratégie d'éviction unique : LRU (least recently used)
+const LRU_STRATEGY = {
+  name: 'LRU',
+  description: 'Supprime les activités les moins récemment utilisées',
 
-    async selectItemsToEvict(store, count) {
-      // Récupérer toutes les activités avec leur timestamp d'accès
-      const allItems = await new Promise((resolve, reject) => {
-        const request = store.getAll();
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
+  async selectItemsToEvict(store, count) {
+    // Récupérer toutes les activités avec leur timestamp d'accès
+    const allItems = await new Promise((resolve, reject) => {
+      const request = store.getAll();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
 
-      // Trier par dernier accès (les plus anciens en premier)
-      allItems.sort((a, b) => (a.lastAccess || 0) - (b.lastAccess || 0));
+    // Trier par dernier accès (les plus anciens en premier)
+    allItems.sort((a, b) => (a.lastAccess || 0) - (b.lastAccess || 0));
 
-      // Retourner les IDs des éléments à supprimer
-      return allItems.slice(0, count).map((item) => item.id);
-    },
-  },
-
-  /**
-   * First In, First Out - Supprime les activités les plus anciennes
-   */
-  FIFO: {
-    name: 'FIFO',
-    description: 'Supprime les activités les plus anciennes',
-
-    async selectItemsToEvict(store, count) {
-      const allItems = await new Promise((resolve, reject) => {
-        const request = store.getAll();
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-
-      // Trier par timestamp de création
-      allItems.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
-
-      return allItems.slice(0, count).map((item) => item.id);
-    },
-  },
-
-  /**
-   * Least Frequently Used - Supprime les activités les moins utilisées
-   */
-  LFU: {
-    name: 'LFU',
-    description: 'Supprime les activités les moins utilisées',
-
-    async selectItemsToEvict(store, count) {
-      const allItems = await new Promise((resolve, reject) => {
-        const request = store.getAll();
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-
-      // Trier par nombre d'accès (les moins utilisés en premier)
-      allItems.sort((a, b) => (a.accessCount || 0) - (b.accessCount || 0));
-
-      return allItems.slice(0, count).map((item) => item.id);
-    },
+    // Retourner les IDs des éléments à supprimer
+    return allItems.slice(0, count).map((item) => item.id);
   },
 };
 
-// Export de la stratégie active
+// Export de la stratégie active (LRU uniquement)
 export function getEvictionStrategy() {
-  return (
-    EVICTION_STRATEGIES[CACHE_CONFIG.EVICTION_STRATEGY] ||
-    EVICTION_STRATEGIES.LRU
-  );
+  return LRU_STRATEGY;
 }

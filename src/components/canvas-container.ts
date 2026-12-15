@@ -97,14 +97,6 @@ class CanvasContainer extends SignalWatcher(LitElement) {
     #invisibleCanvas {
       opacity: 0;
     }
-    svg-layer {
-      position: absolute;
-      top: 0;
-      width: 100%;
-      height: 100%;
-      background-color: rgba(0, 0, 0, 0);
-      box-sizing: border-box;
-    }
   `;
   render() {
     if (this.helpFocused) {
@@ -119,9 +111,6 @@ class CanvasContainer extends SignalWatcher(LitElement) {
       ${this.helpFocused && this.helpText
         ? html`<div class="help-popover">${this.helpText}</div>`
         : ''}
-
-      <!-- for the paths -->
-      <!-- <svg-layer id="svgLayer" .paths='\${this.paths}'></svg-layer> -->
 
       <!-- for background tasks (invisible canvas) -->
       <canvas-layer id="invisibleCanvas"></canvas-layer>
