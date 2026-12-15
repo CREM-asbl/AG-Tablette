@@ -1,6 +1,8 @@
 ---
 import { KNOWN_OPEN_SLUGS } from '@services/known-open-slugs';
 
+export const prerender = true;
+
 export function getStaticPaths() {
   return KNOWN_OPEN_SLUGS.map((slug) => ({ params: { slug } }));
 }

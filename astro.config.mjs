@@ -1,4 +1,5 @@
 import lit from '@astrojs/lit';
+import node from '@astrojs/node';
 import AstroPWA from '@vite-pwa/astro';
 import { defineConfig } from 'astro/config';
 import { readFileSync } from 'node:fs';
@@ -13,6 +14,7 @@ export default defineConfig({
   base: '/',
   site: 'https://ag.crem.be',
   output: 'static',
+  adapter: node({ mode: 'standalone' }),
   integrations: [
     lit(),
     AstroPWA({

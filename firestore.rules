@@ -10,12 +10,13 @@ service cloud.firestore {
 
     /**
      * Rapports de bugs
-     * Note: Utilisé par bug-report.service.ts.
-     * L'écriture est ouverte pour permettre les rapports anonymes (sans auth).
+     * Écriture réservée au backend : l'endpoint Astro `POST /api/report-bug`
+     * écrit via Firebase Admin SDK (droits serveur, contourne les rules).
+     * L'écriture client directe est fermée pour éviter spam/abus.
      * La lecture est bloquée pour protéger les données de debug.
      */
     match /bugs/{id} {
-      allow create: if true;
+      allow create: if false;
       allow read, update, delete: if false;
     }
 

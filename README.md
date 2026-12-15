@@ -109,7 +109,7 @@ pnpm run lint:fix
 ## 📚 Stack technique
 
 - **Framework** : Astro 5.x + Lit Elements (Web Components)
-- **Backend** : Firebase (Auth, Firestore, Storage, Functions)
+- **Backend** : Firebase (Auth, Firestore, Storage) + endpoint Astro SSR (`POST /api/report-bug`)
 - **Testing** : Vitest (unit) + Playwright (E2E)
 - **Build** : Vite (via Astro)
 - **Langue** : TypeScript/JavaScript

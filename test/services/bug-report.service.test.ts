@@ -9,24 +9,25 @@ import {
   shouldReport,
 } from '../../src/services/bug-report.service';
 
-vi.mock('firebase/app', () => ({
-  getApp: vi.fn(() => ({ name: 'mock-app' })),
-  getApps: vi.fn(() => [{ name: 'mock-app' }]),
-  initializeApp: vi.fn(() => ({ name: 'mock-app' })),
-}));
-
-vi.mock('firebase/functions', () => ({
-  getFunctions: vi.fn(() => ({ name: 'mock-functions' })),
-  httpsCallable: vi.fn(() =>
-    vi.fn(async (payload: any) => ({
-      data: {
-        bugDocId: 'mock-doc-id',
-        issueNumber: 42,
-        issueUrl: 'https://github.com/CREM-asbl/AG-Tablette/issues/42',
-      },
-    })),
-  ),
-}));
+vi.stubGlobal(
+  'fetch',
+  vi.fn(async (input: any) => {
+    if (typeof input === 'string' && input.endsWith('/api/report-bug')) {
+      return {
+        ok: true,
+        status: 201,
+        text: async () => '',
+        json: async () => ({
+          ok: true,
+          bugDocId: 'mock-doc-id',
+          issueNumber: 42,
+          issueUrl: 'https://github.com/CREM-asbl/AG-Tablette/issues/42',
+        }),
+      };
+    }
+    throw new Error(`Unhandled fetch in bug-report test: ${String(input)}`);
+  }),
+);
 
 describe('BugReportService', () => {
   beforeEach(() => {
@@ -253,31 +254,26 @@ describe('BugReportService', () => {
       ).resolves.toBeUndefined();
     });
 
-      it('devrait appeler la Firebase Function reportBug', async () => {
-        initBugReporting({ mode: 'silent', minIntervalMs: 0 });
+    it('devrait appeler l’endpoint Astro /api/report-bug', async () => {
+      initBugReporting({ mode: 'silent', minIntervalMs: 0 });
 
-        const { httpsCallable } = await import('firebase/functions');
-        const callableMock = vi.fn(async (payload: any) => ({
-          data: {
-            bugDocId: 'mock-doc-id',
-            issueNumber: 42,
-            issueUrl: 'https://github.com/CREM-asbl/AG-Tablette/issues/42',
-          },
-        }));
-        (httpsCallable as any).mockReturnValue(callableMock);
+      const fetchMock = vi.mocked(globalThis.fetch);
 
-        await reportError(new Error('Test function call'), {
-          severity: 'S0',
-          source: 'canvas-render',
-        });
-
-        expect(callableMock).toHaveBeenCalledTimes(1);
-        const payload = callableMock.mock.calls[0][0];
-        expect(payload.severity).toBe('S0');
-        expect(payload.source).toBe('canvas-render');
-        expect(payload.fingerprint).toBeTruthy();
-        expect(payload.sessionId).toBeTruthy();
-        expect(payload.context.version).toBeDefined();
+      await reportError(new Error('Test function call'), {
+        severity: 'S0',
+        source: 'canvas-render',
       });
+
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(fetchMock.mock.calls[0][0]).toBe('/api/report-bug');
+      const init = fetchMock.mock.calls[0][1] as RequestInit;
+      expect(init.method).toBe('POST');
+      const payload = JSON.parse(String(init.body));
+      expect(payload.severity).toBe('S0');
+      expect(payload.source).toBe('canvas-render');
+      expect(payload.fingerprint).toBeTruthy();
+      expect(payload.sessionId).toBeTruthy();
+      expect(payload.context.version).toBeDefined();
+    });
     });
   });

@@ -17,7 +17,7 @@ Les règles de sécurité Firebase sont maintenant versionnées dans ce reposito
 | `files` | 🌐 Public | 🔒 Admin seul | Documents d'activités (.agg) |
 | `themes` | 🌐 Public | 🔒 Admin seul | Thèmes d'activités |
 | `modules` | 🌐 Public | 🔒 Admin seul | Modules thématiques |
-| `bugs` | 🔒 Admin seul | 🌐 Public (create) | Rapports de bugs utilisateurs |
+| `bugs` | 🔒 Admin seul | 🔒 Serveur seul (endpoint `/api/report-bug` via Admin SDK) | Rapports de bugs utilisateurs |
 
 ### Firebase Storage
 
@@ -266,47 +266,27 @@ allow delete: if false;
 ```
 → Tout le monde peut lire, seuls les admins Firebase peuvent écrire/modifier/supprimer
 
-#### 🐛 Collection bugs : Création publique avec validation stricte
+#### 🐛 Collection bugs : écriture serveur seule (endpoint Astro)
 
-**Validation complète des rapports de bugs :**
+Le client n'écrit plus directement dans Firestore. Le flux est :
+`bug-report.service.ts` → `POST /api/report-bug` → validation serveur
+(`src/server/report-bug.ts`) + rate-limit IP/empreinte → création issue GitHub
+via `GITHUB_BUG_TOKEN` → écriture Firestore via Admin SDK (droits serveur).
+
+Règle active :
 ```javascript
-allow create: if
-  // Structure obligatoire
-  hasValidStructure(['message', 'timestamp'])
-
-  // Message valide (10 à 10000 caractères)
-  && isValidString(request.resource.data.message, 10, 10000)
-
-  // Timestamp valide
-  && isValidTimestamp(request.resource.data.timestamp)
-
-  // Champs optionnels validés s'ils existent
-  && (!('userAgent' in request.resource.data)
-      || isValidString(request.resource.data.userAgent, 0, 500))
-
-  && (!('url' in request.resource.data)
-      || isValidString(request.resource.data.url, 0, 2000))
-
-  && (!('stackTrace' in request.resource.data)
-      || isValidString(request.resource.data.stackTrace, 0, 50000))
-
-  && (!('severity' in request.resource.data)
-      || request.resource.data.severity in ['error', 'warning', 'info'])
-
-  // Limite de taille totale (1MB max)
-  && request.resource.size() < 1000000;
+match /bugs/{id} {
+  allow create: if false;
+  allow read, update, delete: if false;
+}
 ```
 
-**Protections :**
-- ✅ Message minimum 10 caractères (évite spam vide)
-- ✅ Message maximum 10KB (limite abus)
-- ✅ UserAgent maximum 500 caractères
-- ✅ URL maximum 2KB
-- ✅ StackTrace maximum 50KB
-- ✅ Severity enum strict : 'error' | 'warning' | 'info'
-- ✅ Metadata limité à 100 entrées
-- ✅ Document total maximum 1MB
-- ✅ Aucune modification/suppression après création
+**Protections côté endpoint :**
+- ✅ severity enum strict : `S0 | S1 | S2 | S3`
+- ✅ message 1-2000 caractères, stack 5000 max
+- ✅ extra 20ko max, workspaceSave 100ko max
+- ✅ rate-limit IP (10 / 5 min) + empreinte (3 / heure)
+- ✅ Aucune écriture/lecture client directe
 
 #### 🔒 Collections système (préparées pour l'avenir)
 
@@ -314,7 +294,7 @@ allow create: if
 ```javascript
 allow read, write: if false;
 ```
-→ Réservées au backend Firebase Functions ou admin console
+→ Réservées à l'endpoint Astro SSR ou à l'admin console
 
 #### 🛡️ Protection par défaut
 
