@@ -1,5 +1,5 @@
+import apphosting from '@apphosting/astro-adapter';
 import lit from '@astrojs/lit';
-import node from '@astrojs/node';
 import AstroPWA from '@vite-pwa/astro';
 import { defineConfig } from 'astro/config';
 import { readFileSync } from 'node:fs';
@@ -13,8 +13,8 @@ const pkgJson = JSON.parse(readFileSync(new URL('./package.json', import.meta.ur
 export default defineConfig({
   base: '/',
   site: 'https://ag.crem.be',
-  output: 'static',
-  adapter: node({ mode: 'standalone' }),
+  output: 'server',
+  adapter: apphosting({ mode: 'standalone' }),
   integrations: [
     lit(),
     AstroPWA({

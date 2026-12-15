@@ -12,8 +12,8 @@
     "disable-dev-toolbar": "astro preferences disable devToolbar",
     "build": "astro build",
     "preview": "astro preview",
-    "deploy": "firebase deploy",
-    "deploy:beta": "firebase hosting:channel:deploy beta --expires 30d",
+    "start": "node ./dist/server/entry.mjs",
+    "deploy": "firebase deploy --only apphosting",
     "deploy:rules": "pnpm run deploy:firestore-rules && pnpm run deploy:storage-rules",
     "deploy:firestore-rules": "firebase deploy --only firestore:rules",
     "deploy:storage-rules": "firebase deploy --only storage",
@@ -47,6 +47,7 @@
     "vitest": "^4.1.12"
   },
   "dependencies": {
+    "@apphosting/astro-adapter": "^0.0.2",
     "@astrojs/lit": "^4.3.0",
     "@astrojs/node": "^11.2.0",
     "@lit-labs/signals": "^0.3.0",

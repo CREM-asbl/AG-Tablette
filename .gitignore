@@ -5,6 +5,7 @@ package-lock.json
 yarn.lock
 *.orig
 .firebase
+.apphosting
 .astro
 *.log
 *.DS_Store

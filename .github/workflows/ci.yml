@@ -23,6 +23,9 @@ concurrency:
 env:
   NODE_VERSION: '24'
 
+# Déploiement : assuré par Firebase App Hosting (connexion GitHub, voir
+# docs/app-hosting.md). Ce workflow ne déploie plus rien : il gate les PR
+# (tests + build) avant merge sur master, que App Hosting déploie ensuite.
 jobs:
   build:
     name: Build
@@ -43,75 +46,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Run unit tests
+        run: pnpm run test
+
       - name: Build application
         run: pnpm run build
-
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: dist
-          path: dist/
-          if-no-files-found: error
-          retention-days: 1
-
-  deploy-production:
-    name: Deploy production
-    runs-on: ubuntu-latest
-    needs: build
-    if: >-
-      github.event_name == 'push' &&
-      (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
-    permissions:
-      contents: read
-      id-token: write
-    concurrency:
-      group: deploy-${{ github.ref }}
-      cancel-in-progress: false
-
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Download build artifact
-        uses: actions/download-artifact@v8
-        with:
-          name: dist
-          path: dist
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'pnpm'
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Verify OIDC configuration
-        env:
-          GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
-        run: |
-          if [ -z "$GCP_WORKLOAD_IDENTITY_PROVIDER" ]; then
-            echo "::error::Missing secret GCP_WORKLOAD_IDENTITY_PROVIDER. See README 'Déploiement CI'."
-            exit 1
-          fi
-          if [ -z "$GCP_SERVICE_ACCOUNT" ]; then
-            echo "::error::Missing secret GCP_SERVICE_ACCOUNT. See README 'Déploiement CI'."
-            exit 1
-          fi
-
-      - name: Authenticate to Google Cloud (OIDC)
-        id: auth
-        uses: google-github-actions/auth@v3
-        with:
-          project_id: apprenti-geometre
-          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
-
-      - name: Deploy to Firebase Hosting
-        env:
-          FIREBASE_CLI_EXPERIMENTS: webframeworks
-        run: pnpm exec firebase deploy --only hosting --project apprenti-geometre

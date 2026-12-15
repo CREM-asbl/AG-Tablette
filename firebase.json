@@ -8,17 +8,16 @@
       "rules": "storage.rules"
     }
   ],
-  "hosting": {
-    "source": ".",
+  "apphosting": {
+    "backendId": "ag-tablette",
+    "rootDir": "/",
     "ignore": [
-      "firebase.json",
-      "**/.*",
-      "**/node_modules/**",
-      ".env"
-    ],
-    "cleanUrls": true,
-    "frameworksBackend": {
-      "region": "europe-west1"
-    }
+      "node_modules",
+      ".git",
+      ".firebase",
+      "dist",
+      "firebase-debug.log",
+      "firebase-debug.*.log"
+    ]
   }
 }

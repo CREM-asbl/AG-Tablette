@@ -1,0 +1,22 @@
+runConfig:
+  runtime: nodejs22
+  cpu: 1
+  memoryMiB: 512
+  minInstances: 0
+  maxInstances: 2
+  concurrency: 80
+
+scripts:
+  buildCommand: pnpm run build
+  runCommand: node ./dist/server/entry.mjs
+
+env:
+  - variable: HOST
+    value: "0.0.0.0"
+  - variable: PORT
+    value: "8080"
+  # Secret Manager (voir docs/app-hosting.md) - jamais en clair ici.
+  - variable: GITHUB_BUG_TOKEN
+    secret: GITHUB_BUG_TOKEN
+    availability:
+      - RUNTIME
