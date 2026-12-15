@@ -1,13 +1,15 @@
 import '@components/flex-grid';
 import '@components/icon-button';
+import { SignalWatcher } from '@lit-labs/signals';
 import { app } from '@controllers/Core/App';
 import { LitElement, css, html } from 'lit';
 import { customElement } from 'lit/decorators/custom-element.js';
 import { property } from 'lit/decorators/property.js';
 import { appActions } from '../store/appState';
+import { TOOL_SIGNAL_EVENTS } from '../utils/tool-events';
 
 @customElement('shape-selector')
-export class ShapeSelector extends LitElement {
+export class ShapeSelector extends SignalWatcher(LitElement) {
   @property({ type: String }) family;
   @property({ type: String }) type;
   @property({ type: Array }) templatesNames = [];
@@ -17,7 +19,7 @@ export class ShapeSelector extends LitElement {
   @property({ type: Boolean }) helpFocused = false;
   @property({ type: String }) helpText = '';
 
-  private toolUpdatedListener: () => void;
+  private toolSignalListener: () => void;
   private environmentLoadedListener: () => void;
   private contextualGuideFocusListener: (event: CustomEvent) => void;
 
@@ -147,7 +149,7 @@ export class ShapeSelector extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    this.toolUpdatedListener = () => {
+    this.toolSignalListener = () => {
       const actions = [
         'create',
         'createLine',
@@ -171,7 +173,9 @@ export class ShapeSelector extends LitElement {
         appActions.setToolUiState(null);
       }
     };
-    window.addEventListener('tool-updated', this.toolUpdatedListener);
+    TOOL_SIGNAL_EVENTS.forEach((eventName) => {
+      window.addEventListener(eventName, this.toolSignalListener);
+    });
 
     this.environmentLoadedListener = () => {
       appActions.setToolUiState(null);
@@ -192,7 +196,9 @@ export class ShapeSelector extends LitElement {
 
   disconnectedCallback() {
     super.disconnectedCallback();
-    window.removeEventListener('tool-updated', this.toolUpdatedListener);
+    TOOL_SIGNAL_EVENTS.forEach((eventName) => {
+      window.removeEventListener(eventName, this.toolSignalListener);
+    });
     window.removeEventListener('environment:loaded', this.environmentLoadedListener);
     window.removeEventListener(
       'contextual-guide-focus',

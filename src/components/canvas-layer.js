@@ -12,8 +12,10 @@ import {
   createElem,
   findObjectById,
 } from '../controllers/Core/Tools/general';
-import { canvasRedrawVersion } from '../store/appState';
+import { activeTool, canvasRedrawVersion } from '../store/appState';
 import { gridStore } from '../store/gridStore.js';
+import { TOOL_SIGNAL_EVENTS } from '../utils/tool-events';
+import { watchSignal } from '../utils/watch-signal';
 
 // Constantes pour le rendu de la grille
 const GRID_CONSTANTS = {
@@ -37,6 +39,7 @@ class CanvasLayer extends SignalWatcher(LitElement) {
     this.mustDrawPoints = true;
     this.mustScaleShapes = true;
     this.unsubscribeGridStore = null;
+    this.unsubscribeActiveTool = null;
 
     // Optimisation des performances
     this._lastRedrawTime = 0;
@@ -549,15 +552,25 @@ class CanvasLayer extends SignalWatcher(LitElement) {
 
     if (this.canvasName === 'upper') {
       this.createListeners();
-      window.addEventListener('tool-updated', () => this.redraw());
+      // Redraw synchrone sur les événements signal-era d'outil (les
+      // valeurs se lisent sur les signaux, voir TOOL_SIGNAL_EVENTS).
+      const redrawOnToolSignal = () => this.redraw();
+      TOOL_SIGNAL_EVENTS.forEach((eventName) => {
+        window.addEventListener(eventName, redrawOnToolSignal);
+      });
     } else if (this.canvasName === 'main') {
       window.addEventListener('refresh', () => this.redraw());
-      window.addEventListener('tool-updated', () => this.redraw());
+      const redrawOnToolSignal = () => this.redraw();
+      TOOL_SIGNAL_EVENTS.forEach((eventName) => {
+        window.addEventListener(eventName, redrawOnToolSignal);
+      });
     } else if (this.canvasName === 'grid') {
       this.unsubscribeGridStore = gridStore.subscribe(() => this.redraw());
 
-      window.addEventListener('tool-changed', () => {
-        if (app.tool?.name === 'grid') {
+      // Ouverture de l'outil grille uniquement quand le nom de l'outil
+      // actif change (équivalent de l'ancien tool-changed).
+      this.unsubscribeActiveTool = watchSignal(activeTool, (toolName) => {
+        if (toolName === 'grid') {
           if (app.environment?.name === 'Cubes') {
             const currentGridState = gridStore.getState();
             if (
@@ -599,6 +612,11 @@ class CanvasLayer extends SignalWatcher(LitElement) {
     if (this.unsubscribeGridStore) {
       this.unsubscribeGridStore();
       this.unsubscribeGridStore = null;
+    }
+
+    if (this.unsubscribeActiveTool) {
+      this.unsubscribeActiveTool();
+      this.unsubscribeActiveTool = null;
     }
     // Consider removing other window event listeners if they were added uniquely for this instance
     // and are not cleaned up automatically. For example, if 'refresh' + capitalizeFirstLetter(this.canvasName)

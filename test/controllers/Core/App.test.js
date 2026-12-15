@@ -27,6 +27,7 @@ const { mockAppActions, mockEnvironmentConfig } = vi.hoisted(() => ({
 // Mock minimal pour les dépendances
 vi.mock('../../../src/store/appState', () => ({
   activeTool: { get: vi.fn(() => null) },
+  appTool: { get: vi.fn(() => ({ name: 'move', currentStep: 'listen', selectedTemplate: null })) },
   currentStep: { get: vi.fn(() => null) },
   selectedTemplate: { get: vi.fn(() => null) },
   toolState: { get: vi.fn(() => ({})) },
@@ -69,6 +70,26 @@ describe('App', () => {
     expect(app.settings.magnetismDistance).toBe(20);
     expect(app.started).toBe(false);
     expect(app.history.index).toBe(-1);
+  });
+
+  it('delegates app.tool to the appTool computed signal', () => {
+    expect(app.tool).toEqual({
+      name: 'move',
+      currentStep: 'listen',
+      selectedTemplate: null,
+    });
+  });
+
+  it('does not dispatch legacy tool-changed/tool-updated events', () => {
+    const legacyHandler = vi.fn();
+    window.addEventListener('tool-changed', legacyHandler);
+    window.addEventListener('tool-updated', legacyHandler);
+
+    window.dispatchEvent(new CustomEvent('tool:activated'));
+
+    expect(legacyHandler).not.toHaveBeenCalled();
+    window.removeEventListener('tool-changed', legacyHandler);
+    window.removeEventListener('tool-updated', legacyHandler);
   });
 
   it('resetSettings calls reset functions and updates settings action', async () => {

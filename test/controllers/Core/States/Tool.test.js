@@ -71,7 +71,7 @@ describe('Tool', () => {
     app.tool = { name: 'dummy', currentStep: 'listen' };
     app.fullHistory.isRunning = true;
 
-    tool.eventHandler({ type: 'tool-updated' });
+    tool.handleToolUpdated();
 
     expect(tool.listen).toHaveBeenCalled();
   });
@@ -89,7 +89,7 @@ describe('Tool', () => {
     app.tool = { name: 'dummyCreator', currentStep: 'listen' };
     app.fullHistory.isRunning = true;
 
-    creatorTool.eventHandler({ type: 'tool-updated' });
+    creatorTool.handleToolUpdated();
 
     expect(creatorTool.listen).toHaveBeenCalled();
   });
@@ -107,7 +107,7 @@ describe('Tool', () => {
     app.tool = { name: 'dummyOperation', currentStep: 'listen' };
     app.fullHistory.isRunning = true;
 
-    operationTool.eventHandler({ type: 'tool-updated' });
+    operationTool.handleToolUpdated();
 
     expect(operationTool.listen).toHaveBeenCalled();
   });
@@ -116,7 +116,7 @@ describe('Tool', () => {
     app.tool = null;
     app.fullHistory.isRunning = true;
 
-    tool.eventHandler({ type: 'tool-updated' });
+    tool.handleToolUpdated();
 
     expect(tool.end).toHaveBeenCalled();
   });
@@ -125,7 +125,7 @@ describe('Tool', () => {
     app.tool = { name: 'dummyMove', currentStep: 'listen' };
     app.fullHistory.isRunning = true;
 
-    moveTool.eventHandler({ type: 'tool-updated' });
+    moveTool.handleToolUpdated();
 
     expect(moveTool.listen).toHaveBeenCalled();
   });
@@ -134,8 +134,32 @@ describe('Tool', () => {
     app.tool = { name: 'dummyTransform', currentStep: 'rotate' };
     app.fullHistory.isRunning = true;
 
-    transformationTool.eventHandler({ type: 'tool-updated' });
+    transformationTool.handleToolUpdated();
 
     expect(transformationTool.rotate).toHaveBeenCalled();
+  });
+
+  it('executes current step on signal-era tool events', () => {
+    const signalTool = new DummyTool();
+    signalTool.listen = vi.fn();
+    app.tool = { name: 'dummy', currentStep: 'listen' };
+    app.fullHistory.isRunning = false;
+
+    window.dispatchEvent(new CustomEvent('tool-step-changed'));
+
+    expect(signalTool.listen).toHaveBeenCalled();
+    signalTool.dispose();
+  });
+
+  it('does not react to tool signals after dispose', () => {
+    const disposedTool = new DummyTool();
+    disposedTool.listen = vi.fn();
+    app.tool = { name: 'dummy', currentStep: 'listen' };
+    app.fullHistory.isRunning = false;
+    disposedTool.dispose();
+
+    window.dispatchEvent(new CustomEvent('tool:activated'));
+
+    expect(disposedTool.listen).not.toHaveBeenCalled();
   });
 });

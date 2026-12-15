@@ -4,6 +4,7 @@
  */
 
 import { computed, signal } from '@lit-labs/signals';
+import { tools } from './tools';
 
 const HELP_MODE_STORAGE_KEY = 'ag.help.beginnerModeEnabled';
 
@@ -166,6 +167,28 @@ export const historyCanUndo = computed(() => historyState.get().canUndo);
 export const historyCanRedo = computed(() => historyState.get().canRedo);
 
 /**
+ * Projection de l'objet outil historique (`app.tool`) à partir des signaux
+ * `activeTool` / `toolState` / `currentStep` (+ titre/type depuis la liste
+ * des outils). Les composants `SignalWatcher` qui lisent `app.tool` au
+ * rendu sont automatiquement réactifs à ses changements.
+ */
+export const appTool = computed(() => {
+  const toolName = activeTool.get();
+  const state = toolState.get() ?? {};
+  const toolInfo = tools.get().find((t) => t.name === toolName);
+
+  return {
+    ...state,
+    name: toolName,
+    currentStep: currentStep.get(),
+    selectedFamily: state.selectedFamily ?? null,
+    selectedTemplate: state.selectedTemplate ?? null,
+    title: toolInfo?.title,
+    type: toolInfo?.type,
+  };
+});
+
+/**
  * Actions pour modifier l'état (remplacent les action creators)
  */
 export const appActions = {
@@ -257,10 +280,24 @@ export const appActions = {
     window.dispatchEvent(new CustomEvent('app:full-history-changed', { detail: { state } }));
   },
   setActiveTool: (toolName) => {
+    const previousToolName = activeTool.get();
+    const previousState = toolState.get() ?? {};
     activeTool.set(toolName);
     // Reset de l'état spécifique outil lors d'un changement d'outil.
     // Les propriétés (selectedFamily/selectedTemplate/...) appartiennent à l'outil actif.
-    toolState.set({});
+    // Exception : réactiver le même outil (ex. start() qui rappelle
+    // setActiveTool(this.name)) conserve selectedFamily/selectedTemplate,
+    // comme le faisait l'ancien fallback de syncTool dans App.js.
+    const preservedState = {};
+    if (toolName && toolName === previousToolName) {
+      if ('selectedFamily' in previousState) {
+        preservedState.selectedFamily = previousState.selectedFamily;
+      }
+      if ('selectedTemplate' in previousState) {
+        preservedState.selectedTemplate = previousState.selectedTemplate;
+      }
+    }
+    toolState.set(preservedState);
     currentStep.set(null);
     window.dispatchEvent(
       new CustomEvent('tool:activated', { detail: { toolName } }),

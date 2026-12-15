@@ -255,22 +255,6 @@ export class SolutionCheckerTool extends LitElement {
     if (this.stateMenu)
       this.stateMenu.check = currentTangramStep === 'check';
 
-    if (event.type === 'tool-updated') {
-      if (app.tool?.name === this.name) {
-        this[app.tool.currentStep]();
-      } else if (app.tool?.currentStep === 'start') {
-        if (
-          app.tool.name !== 'rotate' &&
-          app.tool.name !== 'rotate45' &&
-          app.tool.name !== 'move' &&
-          app.tool.name !== 'solveChecker' &&
-          app.tool.name !== 'verifySolution'
-        ) {
-          appActions.setTangramState({ currentStep: 'uncheck' });
-        }
-      }
-    }
-
     if (
       event.type === 'tangram:state-changed' &&
       ['check', 'uncheck'].includes(currentTangramStep) &&
