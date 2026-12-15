@@ -6,10 +6,14 @@ import { DivideTool } from '../../../src/controllers/Divide/DivideTool';
 import { helpConfigRegistry } from '../../../src/services/HelpConfigRegistry';
 import { appActions } from '../../../src/store/appState';
 
-vi.mock('@lit-labs/signals', () => ({
-  computed: vi.fn((cb) => ({ get: cb })),
-  signal: vi.fn((val) => ({ get: () => val, set: vi.fn() })),
-}));
+vi.mock('@lit-labs/signals', async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    computed: vi.fn((cb) => ({ get: cb })),
+    signal: vi.fn((val) => ({ get: () => val, set: vi.fn() })),
+  };
+});
 
 vi.mock('../../../src/controllers/Core/App', () => {
   const setState = vi.fn();

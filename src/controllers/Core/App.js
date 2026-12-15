@@ -238,8 +238,9 @@ if (typeof window !== 'undefined') {
   window.app = app;
 
   // Pont de compatibilité legacy : app.tool (objet dérivé) est reconstruit
-  // à chaque changement d'outil, et les événements émis par appActions sont
-  // redispatchés sous leurs noms historiques (tool-changed, settings-changed…).
+  // à chaque changement d'outil et redispatché en tool-changed/tool-updated
+  // (encore consommés par les outils et FullHistoryManager). Les autres
+  // propriétés sont lues directement sur les signaux, sans événement.
 
   const syncTool = () => {
     const toolName = activeTool.get();
@@ -273,7 +274,6 @@ if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('tool-changed', { detail: app }));
     }
     window.dispatchEvent(new CustomEvent('tool-updated', { detail: app }));
-    window.dispatchEvent(new CustomEvent('state-changed', { detail: app }));
   };
 
   window.addEventListener('tool:activated', syncTool);
@@ -281,23 +281,10 @@ if (typeof window !== 'undefined') {
   window.addEventListener('tool-step-changed', syncTool);
   window.addEventListener('tool-template-changed', syncTool);
 
-  // Les valeurs ne sont plus copiées sur `app` (getters déléguant aux
-  // signaux, voir ci-dessus) : ces écouteurs se contentent de redispatcher
-  // les événements legacy consommés par les outils/popups, et de capturer
-  // la situation de départ de l'historique quand le canvas est prêt.
-
-  window.addEventListener('settings:updated', () => {
-    window.dispatchEvent(new CustomEvent('settings-changed', { detail: app }));
-    window.dispatchEvent(new CustomEvent('state-changed', { detail: app }));
-  });
-  window.addEventListener('history:state-changed', () => {
-    window.dispatchEvent(new CustomEvent('history-changed', { detail: app }));
-    window.dispatchEvent(new CustomEvent('state-changed', { detail: app }));
-  });
-
-  window.addEventListener('app:full-history-changed', () => {
-    window.dispatchEvent(new CustomEvent('state-changed', { detail: app }));
-  });
+  // Capture de la situation de départ de l'historique quand le canvas est
+  // prêt (changement d'environnement ou démarrage). Les consommateurs des
+  // anciens événements settings-changed/state-changed/app-started lisent
+  // désormais les signaux directement (SignalWatcher / watchSignal).
 
   window.addEventListener('environment:changed', () => {
     const startSituation = app.workspace?.data;
@@ -311,11 +298,6 @@ if (typeof window !== 'undefined') {
         startSettings: { ...app.settings },
       });
     }
-  });
-
-  window.addEventListener('tangram:state-changed', () => {
-    window.dispatchEvent(new CustomEvent('tangram-changed', { detail: app }));
-    window.dispatchEvent(new CustomEvent('state-changed', { detail: app }));
   });
 
   window.addEventListener('app:started-changed', (e) => {
@@ -335,7 +317,6 @@ if (typeof window !== 'undefined') {
           });
         }
       }
-      window.dispatchEvent(new CustomEvent('app-started', { detail: app }));
     }
   });
 
@@ -350,10 +331,6 @@ if (typeof window !== 'undefined') {
         });
       }
     }
-  });
-
-  window.addEventListener('workspace:updated', () => {
-    window.dispatchEvent(new CustomEvent('state-changed', { detail: app }));
   });
 
   // État initial : les getters lisent déjà les signaux, seul l'outil

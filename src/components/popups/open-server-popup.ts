@@ -7,6 +7,7 @@ import { getLastSyncInfo } from '../../services/activity-sync.js';
 import { cachedThemes, selectedModule } from '../../store/notions';
 import { syncInProgress } from '../../store/syncState.js';
 import { debounce, throttle } from '../../utils/signal-observer.js';
+import { watchSignal } from '../../utils/watch-signal.js';
 import './sync-settings-popup';
 import './theme-elem';
 
@@ -30,6 +31,7 @@ class OpenServerPopup extends SignalWatcher(LitElement) {
 
   private debouncedDownload = debounce(this.downloadAllFiles.bind(this), 500);
   private throttledLoadThemes = throttle(this.loadThemes.bind(this), 1000);
+  private stopWatchingSelectedModule: (() => void) | null = null;
 
   constructor() {
     super();
@@ -340,7 +342,11 @@ class OpenServerPopup extends SignalWatcher(LitElement) {
   async connectedCallback() {
     super.connectedCallback();
     await this.throttledLoadThemes();
-    this.addEventListener('state-changed', this.scrollToOpenModule);
+    // Recentrer sur le module ouvert (deep-link) si la sélection change
+    // pendant que le popup est affiché.
+    this.stopWatchingSelectedModule = watchSignal(selectedModule, () => {
+      this.scrollToOpenModule();
+    });
     // Focus automatique sur le bouton principal
     setTimeout(() => {
       const mainButton = this.shadowRoot?.querySelector('color-button');
@@ -355,7 +361,8 @@ class OpenServerPopup extends SignalWatcher(LitElement) {
 
   disconnectedCallback() {
     super.disconnectedCallback();
-    this.removeEventListener('state-changed', this.scrollToOpenModule);
+    this.stopWatchingSelectedModule?.();
+    this.stopWatchingSelectedModule = null;
     window.removeEventListener('keydown', this.handleEscape);
     this.shadowRoot?.removeEventListener('keydown', this.handleFocusTrap);
   }

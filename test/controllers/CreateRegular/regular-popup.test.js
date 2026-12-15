@@ -22,6 +22,7 @@ vi.mock('@store/appState', () => ({
     setActiveTool: vi.fn(),
     setCurrentStep: vi.fn(),
   },
+  settings: { get: () => ({ numberOfRegularPoints: 4 }) },
 }));
 
 describe('regular-popup', () => {

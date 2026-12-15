@@ -1,11 +1,11 @@
 import '@components/color-button';
 import '@styles/popup-variables.css';
+import { SignalWatcher } from '@lit-labs/signals';
 import { css, html, LitElement } from 'lit';
-import { appActions } from '../../store/appState';
-import { app } from '../Core/App';
+import { appActions, settings } from '../../store/appState';
 import { range } from '../Core/Tools/utils';
 
-class ScalarPopup extends LitElement {
+class ScalarPopup extends SignalWatcher(LitElement) {
   constructor() {
     super();
 
@@ -19,23 +19,7 @@ class ScalarPopup extends LitElement {
       },
     );
 
-    this.updateProperties = () => {
-      this.numerator = app.settings.scalarNumerator;
-      this.denominator = app.settings.scalarDenominator;
-    };
-    this.updateProperties();
-
-    this.eventHandler = () => {
-      this.updateProperties();
-    };
-    window.addEventListener('settings-changed', this.eventHandler);
-  }
-
-  static get properties() {
-    return {
-      numerator: Number,
-      denominator: Number,
-    };
+    // Réactif via SignalWatcher : render() relit le signal `settings`.
   }
 
   static styles = css`
@@ -89,6 +73,8 @@ class ScalarPopup extends LitElement {
 
 
   render() {
+    const { scalarNumerator: numerator, scalarDenominator: denominator } =
+      settings.get();
     return html`
       <template-popup>
         <h2 slot="title">Multiplier un vecteur par un scalaire</h2>
@@ -97,7 +83,7 @@ class ScalarPopup extends LitElement {
           <select @change="${this.changeNumerator}">
             ${range(1, 9).map(
       (x) =>
-        html`<option value="${x}" ?selected="${this.numerator === x}">
+        html`<option value="${x}" ?selected="${numerator === x}">
                   ${x}
                 </option>`,
     )}
@@ -106,7 +92,7 @@ class ScalarPopup extends LitElement {
           <select @change="${this.changeDenominator}">
             ${range(1, 9).map(
       (x) =>
-        html`<option value="${x}" ?selected="${this.denominator === x}">
+        html`<option value="${x}" ?selected="${denominator === x}">
                   ${x}
                 </option>`,
     )}
@@ -141,7 +127,6 @@ class ScalarPopup extends LitElement {
 
   close() {
     this.remove();
-    window.removeEventListener('settings-changed', this.eventHandler);
   }
 
   submitAndClose() {

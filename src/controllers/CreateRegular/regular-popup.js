@@ -1,11 +1,11 @@
 import '@components/color-button';
 import '@styles/popup-variables.css';
+import { SignalWatcher } from '@lit-labs/signals';
 import { css, html, LitElement } from 'lit';
 import '../../components/popups/template-popup';
-import { appActions } from '../../store/appState';
-import { app } from '../Core/App';
+import { appActions, settings } from '../../store/appState';
 
-class RegularPopup extends LitElement {
+class RegularPopup extends SignalWatcher(LitElement) {
   constructor() {
     super();
 
@@ -19,21 +19,7 @@ class RegularPopup extends LitElement {
       },
     );
 
-    this.updateProperties = () => {
-      this.points = app.settings.numberOfRegularPoints;
-    };
-    this.updateProperties();
-
-    this.eventHandler = () => {
-      this.updateProperties();
-    };
-    window.addEventListener('settings-changed', this.eventHandler);
-  }
-
-  static get properties() {
-    return {
-      points: Number,
-    };
+    // Réactif via SignalWatcher : render() relit le signal `settings`.
   }
 
   static styles = css`
@@ -87,12 +73,13 @@ class RegularPopup extends LitElement {
 
 
   render() {
+    const points = settings.get().numberOfRegularPoints;
     return html`
       <template-popup>
         <h2 slot="title">Construire un polygone régulier</h2>
         <div slot="body" id="body">
           <label for="settings_divide_number_of_parts"
-            >Construire un polygone à ${this.points} cotés
+            >Construire un polygone à ${points} cotés
           </label>
           <div id="hello">
             <div class="clickable" @click="${this.decrementNumberOfPoints}">
@@ -103,7 +90,7 @@ class RegularPopup extends LitElement {
               type="range"
               min="3"
               max="20"
-              value="${this.points}"
+              value="${points}"
               list="level"
               @input="${this.changeNumberOfPoints}"
             />
@@ -153,17 +140,15 @@ class RegularPopup extends LitElement {
   }
 
   decrementNumberOfPoints() {
-    if (app.settings.numberOfRegularPoints === 3) return;
-    const numberOfRegularPoints = app.settings.numberOfRegularPoints - 1;
-    appActions.updateSettings({ numberOfRegularPoints });
-    this.shadowRoot.querySelector('#myRange').value = this.points;
+    const currentPoints = settings.get().numberOfRegularPoints;
+    if (currentPoints === 3) return;
+    appActions.updateSettings({ numberOfRegularPoints: currentPoints - 1 });
   }
 
   incrementNumberOfPoints() {
-    if (app.settings.numberOfRegularPoints === 20) return;
-    const numberOfRegularPoints = app.settings.numberOfRegularPoints + 1;
-    appActions.updateSettings({ numberOfRegularPoints });
-    this.shadowRoot.querySelector('#myRange').value = this.points;
+    const currentPoints = settings.get().numberOfRegularPoints;
+    if (currentPoints === 20) return;
+    appActions.updateSettings({ numberOfRegularPoints: currentPoints + 1 });
   }
 
   submit() {
@@ -173,7 +158,6 @@ class RegularPopup extends LitElement {
 
   close() {
     this.remove();
-    window.removeEventListener('settings-changed', this.eventHandler);
   }
 
   submitAndClose() {

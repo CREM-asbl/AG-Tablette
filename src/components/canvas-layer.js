@@ -554,7 +554,6 @@ class CanvasLayer extends SignalWatcher(LitElement) {
       window.addEventListener('refresh', () => this.redraw());
       window.addEventListener('tool-updated', () => this.redraw());
     } else if (this.canvasName === 'grid') {
-      // window.addEventListener('settings-changed', () => this.redraw()); // Replaced by gridStore subscription
       this.unsubscribeGridStore = gridStore.subscribe(() => this.redraw());
 
       window.addEventListener('tool-changed', () => {
