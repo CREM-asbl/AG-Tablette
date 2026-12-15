@@ -9,7 +9,7 @@
     }
   ],
   "apphosting": {
-    "backendId": "ag-tablette",
+    "backendId": "ag-mobile",
     "rootDir": "/",
     "ignore": [
       "node_modules",

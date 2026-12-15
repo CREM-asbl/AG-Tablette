@@ -1,7 +1,7 @@
 # Firebase App Hosting — AG Tablette
 
 Déploiement du site (domaine `ag.crem.be`) via **Firebase App Hosting**,
-backend `ag-tablette` dans le projet `apprenti-geometre` (plan Blaze,
+backend `ag-mobile` dans le projet `apprenti-geometre` (plan Blaze,
 déjà actif : le backend `site-agm` y tourne déjà avec le même pattern).
 
 ## Pourquoi ce changement
@@ -28,7 +28,7 @@ Config reprise du backend `site-agm` (Astro 7, `@apphosting/astro-adapter`
 - `apphosting.yaml` : `buildCommand: pnpm run build`,
   `runCommand: node ./dist/server/entry.mjs`, `minInstances: 0`,
   `maxInstances: 2`, variable `GITHUB_BUG_TOKEN` en secret Secret Manager.
-- `firebase.json` : bloc `apphosting` (`backendId: ag-tablette`) à la place
+- `firebase.json` : bloc `apphosting` (`backendId: ag-mobile`) à la place
   du bloc `hosting`. Les blocs `firestore` / `storage` (rules) sont inchangés.
 - `.github/workflows/ci.yml` : plus aucun déploiement. Le job CI lance
   tests unitaires + build (gate avant merge). **Le déploiement se fait au
@@ -46,7 +46,7 @@ Config reprise du backend `site-agm` (Astro 7, `@apphosting/astro-adapter`
 
 ```bash
 pnpm exec firebase apphosting:backends:create \
-  --backend ag-tablette \
+  --backend ag-mobile \
   --primary-region europe-west4 \
   --root-dir / \
   --runtime nodejs22 \
@@ -63,7 +63,7 @@ Token GitHub du backend de signalement : accès minimal aux issues de
 ```powershell
 $token = '<token>'
 $token | pnpm exec firebase apphosting:secrets:set GITHUB_BUG_TOKEN --data-file - --force --project apprenti-geometre
-pnpm exec firebase apphosting:secrets:grantaccess GITHUB_BUG_TOKEN --backend ag-tablette --project apprenti-geometre
+pnpm exec firebase apphosting:secrets:grantaccess GITHUB_BUG_TOKEN --backend ag-mobile --project apprenti-geometre
 ```
 
 Attention : `--force` peut ajouter l'entrée `env` dans `apphosting.yaml`.
@@ -80,7 +80,7 @@ bascule). Les règles Firestore/Storage se deployent toujours via
 
 ### 4. Connecter le repo GitHub (console Firebase)
 
-Console Firebase → **App Hosting** → backend `ag-tablette` →
+Console Firebase → **App Hosting** → backend `ag-mobile` →
 **Connect repository** → autoriser l'app GitHub Firebase sur l'organisation
 `CREM-asbl` pour le seul repo `CREM-asbl/AG-Tablette` → branche de production
 `master`.
@@ -88,12 +88,12 @@ Console Firebase → **App Hosting** → backend `ag-tablette` →
 Si aucun rollout ne démarre tout seul après la connexion :
 
 ```bash
-pnpm exec firebase apphosting:rollouts:create ag-tablette --git-branch master --force --project apprenti-geometre
+pnpm exec firebase apphosting:rollouts:create ag-mobile --git-branch master --force --project apprenti-geometre
 ```
 
 ### 5. Smoke tests sur l'URL App Hosting
 
-URL fournie par la console (`https://ag-tablette--apprenti-geometre.europe-west4.hosted.app`)
+URL fournie par la console (`https://ag-mobile--apprenti-geometre.europe-west4.hosted.app`)
 et/ou les logs du rollout :
 
 ```bash
@@ -114,7 +114,7 @@ du backend le rôle d'écriture Firestore dans la console IAM du projet.
 
 ### 6. Basculer le domaine `ag.crem.be`
 
-Console Firebase → App Hosting → `ag-tablette` → **Custom domains** →
+Console Firebase → App Hosting → `ag-mobile` → **Custom domains** →
 ajouter `ag.crem.be` → appliquer les enregistrements DNS affichés par la
 console (TXT de vérification + enregistrement de routage) chez le
 registrar/host DNS de `crem.be`. Tant que le DNS n'est pas basculé,
