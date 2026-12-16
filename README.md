@@ -33,7 +33,7 @@ pnpm run deploy:rules
 
 ### Déploiement Firebase App Hosting (auto au push)
 
-Le site est hébergé par **Firebase App Hosting** (backend `ag-tablette`, projet
+Le site est hébergé par **Firebase App Hosting** (backend `ag-mobile`, projet
 `apprenti-geometre`) : un push sur `master` déclenche automatiquement le build
 (Cloud Build, `pnpm run build`) et le rollout du service Cloud Run. Les pages
 Astro sont prerendered (`export const prerender = true`) ; seul l'endpoint
