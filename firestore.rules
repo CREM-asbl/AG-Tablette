@@ -9,18 +9,6 @@ service cloud.firestore {
     }
 
     /**
-     * Rapports de bugs
-     * Écriture réservée au backend : l'endpoint Astro `POST /api/report-bug`
-     * écrit via Firebase Admin SDK (droits serveur, contourne les rules).
-     * L'écriture client directe est fermée pour éviter spam/abus.
-     * La lecture est bloquée pour protéger les données de debug.
-     */
-    match /bugs/{id} {
-      allow create: if false;
-      allow read, update, delete: if false;
-    }
-
-    /**
      * Contenu de l'application (Activités, Thèmes, Modules)
      * Ces collections semblent être du contenu statique ou géré par l'administration.
      * Les écritures sont bloquées pour les utilisateurs standards.
@@ -47,11 +35,6 @@ service cloud.firestore {
      * Ces collections avec des noms en MAJUSCULES ne semblent plus utilisées par le nouveau code.
      * Elles sont conservées ici en lecture seule par sécurité, mais les écritures sont totalement bloquées.
      */
-
-    match /BUGS/{id} {
-      allow read : if true;
-      allow write : if false;
-    }
 
     match /Files/{id} {
       allow read : if true;

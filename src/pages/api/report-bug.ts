@@ -1,5 +1,4 @@
 import type { APIRoute } from 'astro';
-import * as admin from 'firebase-admin';
 import {
   checkRateLimit,
   createGitHubIssue,
@@ -25,13 +24,6 @@ function getToken(): string {
     );
   }
   return token;
-}
-
-function getDb(): admin.firestore.Firestore {
-  if (admin.apps.length === 0) {
-    admin.initializeApp();
-  }
-  return admin.firestore();
 }
 
 export const POST: APIRoute = async ({ request, clientAddress }) => {
@@ -69,16 +61,9 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
 
   try {
     const issue = await createGitHubIssue(payload, token);
-    const db = getDb();
-    const bugRef = await db.collection('bugs').add({
-      ...payload,
-      githubIssueNumber: issue.number,
-      githubIssueUrl: issue.url,
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-    });
+    // Le retour sur GitHub est suffisant : pas d'enregistrement Firestore (double enregistrement évité).
     return Response.json(
-      { ok: true, issueNumber: issue.number, issueUrl: issue.url, bugDocId: bugRef.id },
+      { ok: true, issueNumber: issue.number, issueUrl: issue.url },
       { status: 201 },
     );
   } catch (error) {

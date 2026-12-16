@@ -213,8 +213,8 @@ class AGMain extends SignalWatcher(LitElement) {
 
     // Erreurs globales : remontées via le service de bug-report (endpoint
     // Astro POST /api/report-bug, dédupliqué/échantillonné, désactivé en dev).
-    // L'ancien Bugs.js écrivait directement dans Firestore, désormais refusé
-    // par les rules (écriture serveur seule sur la collection `bugs`).
+    // L'ancien Bugs.js écrivait directement dans Firestore ; désormais le
+    // rapport passe uniquement par l'issue GitHub (pas de collection `bugs`).
     window.onerror = (message, src, line, col, error) => {
       if (location.hostname === 'localhost') return false;
       void reportError(error ?? String(message), {

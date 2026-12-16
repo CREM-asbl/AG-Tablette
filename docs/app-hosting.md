@@ -107,10 +107,8 @@ curl -s -X POST https://<url-hosted.app>/api/report-bug -H 'Content-Type: applic
 ```
 
 Puis un vrai envoi de rapport de bug depuis l'app servie par App Hosting,
-pour vérifier de bout en bout : création de l'issue GitHub **et** écriture
-du document Firestore `bugs` par le service account runtime (Admin SDK).
-Si l'écriture Firestore échoue en permission, accorder au service account
-du backend le rôle d'écriture Firestore dans la console IAM du projet.
+pour vérifier de bout en bout : création de l'issue GitHub uniquement
+(le rapport n'est plus enregistré dans Firestore).
 
 ### 6. Basculer le domaine `ag.crem.be`
 

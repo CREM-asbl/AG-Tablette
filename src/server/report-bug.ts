@@ -1,8 +1,8 @@
 /**
  * Logique partagée de l'endpoint `POST /api/report-bug`.
  *
- * Fonctions pures / injectables pour rester testables sous Vitest
- * sans initialiser `firebase-admin` (réservé au fichier endpoint).
+ * Fonctions pures / injectables pour rester testables sous Vitest.
+ * Le rapport est enregistré uniquement via l'issue GitHub (pas de Firestore).
  */
 
 export type Severity = 'S0' | 'S1' | 'S2' | 'S3';
@@ -42,7 +42,6 @@ export interface BugReportResult {
   ok: true;
   issueNumber: number;
   issueUrl: string;
-  bugDocId: string;
 }
 
 export const GITHUB_REPO = 'CREM-asbl/AG-Tablette';

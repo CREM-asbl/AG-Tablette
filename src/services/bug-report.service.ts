@@ -11,7 +11,7 @@
  *
  * Le rapport est envoyé vers l'endpoint Astro `POST /api/report-bug` qui :
  * - Crée l'issue GitHub (CREM-asbl/AG-Tablette)
- * - Enregistre dans Firestore `bugs` (historique)
+ * - Pas d'enregistrement Firestore (le retour GitHub est suffisant)
  */
 
 export const BUG_REPORT_ENDPOINT = '/api/report-bug';
@@ -135,7 +135,7 @@ async function sendReportViaFunction(payload: {
   workspaceSave: any;
   extra: Record<string, any> | null;
   sessionId: string;
-}): Promise<{ bugDocId: string }> {
+}): Promise<{ issueNumber?: number; issueUrl?: string }> {
   const response = await fetch(BUG_REPORT_ENDPOINT, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -145,11 +145,11 @@ async function sendReportViaFunction(payload: {
     const text = await response.text().catch(() => '');
     throw new Error(`Report endpoint error ${response.status} : ${text.slice(0, 500)}`);
   }
-  const result = (await response.json()) as { ok?: boolean; bugDocId?: string; error?: string };
-  if (!result?.ok || !result.bugDocId) {
+  const result = (await response.json()) as { ok?: boolean; issueNumber?: number; issueUrl?: string; error?: string };
+  if (!result?.ok) {
     throw new Error(result?.error ?? 'Réponse endpoint invalide');
   }
-  return { bugDocId: result.bugDocId };
+  return { issueNumber: result.issueNumber, issueUrl: result.issueUrl };
 }
 
 /**
@@ -279,7 +279,7 @@ export async function reportError(
           }
         }
 
-        // Envoyer vers l'endpoint Astro /api/report-bug (crée l'issue GitHub + Firestore)
+        // Envoyer vers l'endpoint Astro /api/report-bug (crée l'issue GitHub)
         await sendReportViaFunction({
           severity,
           message: message.slice(0, 500),
