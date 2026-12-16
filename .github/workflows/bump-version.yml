@@ -1,0 +1,229 @@
+name: Bump version
+
+# Mécanisme intermédiaire, en deux temps (voir docs/versioning-ci.md) :
+#
+# 1. Avant merge (`bump-pr-branch`) : dès qu'un label `version:patch`,
+#    `version:minor` ou `version:major` est appliqué à une PR prête à
+#    merger, le workflow bump la version **sur la branche de la PR** et y
+#    pousse un commit. Le merge devient alors le seul push sur master :
+#    un seul rollout App Hosting, avec la bonne version dès la 1re diffusion.
+#
+# 2. Après merge (`bump-post-merge`) : si la PR a déjà bumpé (cas normal),
+#    pose seulement le tag `vX.Y.Z` (aucun commit sur master, donc aucun
+#    rollout supplémentaire). Sinon — PR de fork, label oublié, push direct —
+#    bump en fallback, au risque d'un second rollout : la version alors
+#    servie au 1er rollout est l'ancienne, le commit de bump en déclenche
+#    possiblement un 2e (App Hosting se déclenche via Developer Connect à
+#    chaque push sur la branche live ; [skip ci] n'y change rien).
+#
+# Labels : `version:patch|minor|major` (bump demandé), `no-version-bump`
+# (aucun bump, au merge). PR docs uniquement : aucun bump.
+
+on:
+  pull_request:
+    types: [closed, labeled]
+  workflow_dispatch:
+    inputs:
+      version_type:
+        description: 'Type de bump manuel post-merge'
+        required: true
+        default: 'patch'
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # 1. Bump sur la branche PR, dès l'application du label version:*
+  # ---------------------------------------------------------------------------
+  bump-pr-branch:
+    name: Bump branche PR (pré-merge)
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.action == 'labeled' &&
+      contains(fromJSON('["version:patch", "version:minor", "version:major"]'), github.event.label.name) &&
+      github.event.pull_request.base.ref == 'master' &&
+      github.event.pull_request.head.repo.fork == false
+    concurrency:
+      group: bump-pr-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+
+      - name: Calculer le plan (skip / bump sur la branche)
+        id: plan
+        run: |
+          git fetch origin master
+          MERGE_BASE=$(git merge-base origin/master HEAD)
+          PREVIOUS_VERSION=$(git show ${MERGE_BASE}:package.json | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>console.log(JSON.parse(d).version))")
+          BUMP_LABELS=$(jq -c '[(.pull_request.labels // [])[] | .name]' "$GITHUB_EVENT_PATH")
+          BUMP_FILES=$(git diff --name-only ${MERGE_BASE}..HEAD | jq -R -s -c 'split("\n") | map(select(length > 0))')
+          echo "base=$PREVIOUS_VERSION labels=$BUMP_LABELS files=$BUMP_FILES"
+          BUMP_LABELS="$BUMP_LABELS" BUMP_FILES="$BUMP_FILES" \
+          BUMP_PREVIOUS_VERSION="$PREVIOUS_VERSION" BUMP_PHASE=pre-merge \
+            node scripts/bump-version.mjs --plan >> "$GITHUB_OUTPUT"
+
+      - name: Bump ignoré sur la branche
+        if: steps.plan.outputs.action == 'skip'
+        run: |
+          echo "Bump ignoré : ${{ steps.plan.outputs.reason }}"
+          echo "### Bump pré-merge ignoré" >> "$GITHUB_STEP_SUMMARY"
+          echo "Raison : ${{ steps.plan.outputs.reason }}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Bump de version
+        if: steps.plan.outputs.action == 'bump'
+        run: node scripts/bump-version.mjs --type=${{ steps.plan.outputs.type }}
+
+      - name: Commit + push sur la branche PR
+        if: steps.plan.outputs.action == 'bump'
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          VERSION=$(node -p "JSON.parse(require('fs').readFileSync('package.json','utf8')).version")
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add package.json android/twa/twa-manifest.json packaging/windows/pwabuilder-manifest.json
+          git commit -m "chore(release): bump version to ${VERSION} [skip ci]"
+          for attempt in 1 2 3; do
+            if git push origin "HEAD:refs/heads/${HEAD_REF}"; then
+              break
+            fi
+            if [ "$attempt" = "3" ]; then
+              echo "::error::Push sur la branche PR impossible après 3 tentatives."
+              exit 1
+            fi
+            echo "Push refusé (branche avancée entre-temps ?), rebase du commit de bump et nouvel essai..."
+            git fetch origin "${HEAD_REF}"
+            git rebase FETCH_HEAD || { git rebase --abort; echo "::error::Conflit lors du rebase du commit de bump : bumper manuellement sur la branche PR."; exit 1; }
+          done
+          echo "### Version ${VERSION} bumpée sur la branche PR" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Branche : \`${HEAD_REF}\` (type \`${{ steps.plan.outputs.type }}\`)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Suite : attendre la CI sur ce commit (et ré-approuver si l'approbation a été invalidée), puis merger normalement. Le merge sera le seul push master → un seul rollout App Hosting, et le workflow post-merge posera le tag." >> "$GITHUB_STEP_SUMMARY"
+
+  # ---------------------------------------------------------------------------
+  # 2. Après merge : tag seulement si la PR a déjà bumpé, sinon bump fallback
+  # ---------------------------------------------------------------------------
+  bump-post-merge:
+    name: Bump / tag post-merge
+    runs-on: ubuntu-latest
+    if: >-
+      (github.event_name == 'pull_request' &&
+       github.event.action == 'closed' &&
+       github.event.pull_request.merged == true &&
+       github.event.pull_request.base.ref == 'master') ||
+      (github.event_name == 'workflow_dispatch' &&
+       github.ref == 'refs/heads/master')
+    # Sérialise les bumps post-merge : deux merges rapprochés ne peuvent pas
+    # pousser en même temps sur master (le 2e run checkout après le 1er).
+    concurrency:
+      group: bump-version-master
+      cancel-in-progress: false
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: master
+          fetch-depth: 0
+
+      - name: Calculer le plan (skip / tag / bump)
+        id: plan
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MANUAL_TYPE: ${{ github.event_name == 'workflow_dispatch' && inputs.version_type || '' }}
+          PR_NUMBER: ${{ github.event.pull_request.number || '' }}
+        run: |
+          CURRENT_VERSION=$(node -p "JSON.parse(require('fs').readFileSync('package.json','utf8')).version")
+          PREVIOUS_VERSION=""
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            PREVIOUS_VERSION=$(git show HEAD^1:package.json | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>console.log(JSON.parse(d).version))")
+          fi
+          BUMP_LABELS=$(jq -c '[(.pull_request.labels // [])[] | .name]' "$GITHUB_EVENT_PATH")
+          BUMP_FILES='[]'
+          if [ -n "$PR_NUMBER" ]; then
+            # --paginate concatène un tableau JSON par page : agréger avec jq -s
+            BUMP_FILES=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files?per_page=100" --paginate | jq -s -c '(add // []) | map(.filename)')
+          fi
+          echo "current=$CURRENT_VERSION previous=${PREVIOUS_VERSION:-<aucune>} labels=$BUMP_LABELS files=$BUMP_FILES"
+          BUMP_LABELS="$BUMP_LABELS" BUMP_FILES="$BUMP_FILES" \
+          BUMP_PREVIOUS_VERSION="$PREVIOUS_VERSION" BUMP_MANUAL_TYPE="$MANUAL_TYPE" \
+          BUMP_PHASE=post-merge \
+            node scripts/bump-version.mjs --plan >> "$GITHUB_OUTPUT"
+
+      - name: Bump de version interdit (skip)
+        if: steps.plan.outputs.action == 'skip'
+        run: |
+          echo "Bump ignoré : ${{ steps.plan.outputs.reason }}"
+          echo "### Bump version ignoré" >> "$GITHUB_STEP_SUMMARY"
+          echo "Raison : ${{ steps.plan.outputs.reason }}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Bump patch/minor/major (fallback)
+        if: steps.plan.outputs.action == 'bump'
+        run: node scripts/bump-version.mjs --type=${{ steps.plan.outputs.type }}
+
+      - name: Lire la version résultante
+        id: version
+        if: steps.plan.outputs.action != 'skip'
+        run: |
+          VERSION=$(node -p "JSON.parse(require('fs').readFileSync('package.json','utf8')).version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Version : $VERSION (action : ${{ steps.plan.outputs.action }})"
+
+      - name: Vérifier que le tag n'existe pas déjà
+        if: steps.plan.outputs.action != 'skip'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if git rev-parse "v${VERSION}" >/dev/null 2>&1 || [ -n "$(git ls-remote origin "refs/tags/v${VERSION}")" ]; then
+            echo "::error::Le tag v${VERSION} existe déjà (tag orphelin ? ex. v1.5.30 jamais entré dans master). Supprimer le tag distant ou bumper manuellement vers la version suivante."
+            exit 1
+          fi
+
+      # Push branche d'abord, tag ensuite, en deux pushes séparés : un push
+      # combiné peut réussir pour le tag et échouer pour la branche, laissant
+      # un tag orphelin (cause du tag v1.5.30 hors master).
+      - name: Commit + push du bump, puis tag (fallback)
+        if: steps.plan.outputs.action == 'bump'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add package.json android/twa/twa-manifest.json packaging/windows/pwabuilder-manifest.json
+          git commit -m "chore(release): bump version to ${VERSION} [skip ci]"
+          git push origin HEAD:master
+          git tag "v${VERSION}"
+          git push origin "v${VERSION}"
+
+      - name: Tag seulement (version déjà bumpée par la PR)
+        if: steps.plan.outputs.action == 'tag'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          git tag "v${VERSION}"
+          git push origin "v${VERSION}"
+
+      - name: Résumé
+        if: steps.plan.outputs.action != 'skip'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          ACTION: ${{ steps.plan.outputs.action }}
+        run: |
+          echo "### Version ${VERSION}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Action : ${ACTION}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Tag : v${VERSION}" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$ACTION" = "tag" ]; then
+            echo "- Aucun commit poussé sur master : le rollout déclenché par le merge est le seul, avec la bonne version." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- Fallback post-merge : ce commit de bump supplémentaire peut déclencher un second rollout App Hosting (le 1er, celui du merge, porte l'ancienne version). Pour l'éviter, bumper sur la branche PR via le label version:* avant le merge." >> "$GITHUB_STEP_SUMMARY"
+          fi

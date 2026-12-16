@@ -79,6 +79,20 @@ pnpm run test          # Vitest (unit tests) - Requis avant chaque commit
 pnpm run test:playwright # E2E tests (Playwright)
 ```
 
+### Version (checklist agent, avant d'ouvrir une PR)
+- **PR releasable** (changement de code runtime/utilisateur) : bumper **sur la branche, avant l'ouverture de la PR**, pour que le merge soit le seul push `master` (un seul rollout App Hosting, le tag est posé après merge par le workflow — voir `docs/versioning-ci.md`).
+  ```bash
+  node scripts/bump-version.mjs            # patch (défaut)
+  node scripts/bump-version.mjs --type=minor  # feature conséquente
+  node scripts/bump-version.mjs --type=major  # breaking (format .agg/.agt, suppression de route…)
+  ```
+- Le script synchronise `package.json`, `android/twa/twa-manifest.json` et `packaging/windows/pwabuilder-manifest.json`. Vérifier aussi les mentions de version dans `packaging/windows/README.md` (non automatisées) ; ne pas toucher aux exemples historiques de `docs/versioning-ci.md`.
+- **Ne pas bumper** si la PR est docs uniquement (`docs/**`, `*.md`) ou tests uniquement, ni si la branche a déjà bumpé par rapport à `master` (comparer la version au merge-base) — le workflow pré-merge détecte ce cas et ne re-bumpe pas.
+- Si la review demande un autre type de bump que celui déjà poussé : revert le commit de bump sur la branche, puis relancer le script avec le type voulu (un label `version:*` seul n'écrase pas un bump existant).
+- **PR créée sans agent** : appliquer le label `version:patch|minor|major` quand la PR est prête à merger (le workflow bump alors la branche) ; `no-version-bump` désactive tout bump. Oubli du label → filet post-merge automatique, mais risque de second rollout.
+- Mentionner dans la description de la PR la décision prise (ex. « Version : patch bumpée » / « docs only, aucun bump »).
+- Ne **jamais** créer de tag manuellement : le workflow post-merge tague `vX.Y.Z` (et échoue bruyamment si le tag existe déjà).
+
 ## 🚫 Anti-patterns à éviter
 
 ### ❌ À ne pas faire
