@@ -1,6 +1,6 @@
 {
   "name": "ag-tablette",
-  "version": "1.5.33",
+  "version": "1.5.34",
   "packageManager": "pnpm@11.25.0",
   "type": "module",
   "scripts": {
