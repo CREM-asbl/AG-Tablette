@@ -521,6 +521,22 @@ describe('HistoryManager - Tests TDD', () => {
   });
 
   describe('reduceSizeOfSingleObjectType', () => {
+    it('devrait résoudre une référence vers la première étape avant de compresser', () => {
+      const shape = { id: 'shape1', type: 'Shape', color: 'red' };
+      const steps = [
+        { objects: { shapesData: [shape] } },
+        { objects: { shapesData: [{ id: 'shape1', indexOfReference: 0 }] } },
+        { objects: { shapesData: [{ ...shape }] } },
+      ];
+
+      HistoryManager.reduceSizeOfSingleObjectType('shapes', steps, 2);
+
+      expect(steps[2].objects.shapesData[0]).toEqual({
+        id: 'shape1',
+        indexOfReference: 0,
+      });
+    });
+
     it('devrait modifier les steps en place (pas de retour)', async () => {
       const steps = [
         { objects: { shapesData: [{ id: 'shape1', color: 'red' }] } },
