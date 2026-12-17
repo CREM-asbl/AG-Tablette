@@ -318,7 +318,7 @@ export class HistoryManager {
         objectType + 'Data'
       ].find((sData) => sData.id === objectData.id);
       if (previousObjectData) {
-        if (previousObjectData.indexOfReference) {
+        if (Number.isFinite(previousObjectData.indexOfReference)) {
           indexOfReference = previousObjectData.indexOfReference;
           if (
             !steps[indexOfReference] ||
