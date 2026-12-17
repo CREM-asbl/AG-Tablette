@@ -1,44 +1,40 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const {
-  toolsMock,
-  appMock,
-  setStateMock,
-  appActionsMock,
-  initShapesMock,
-  addListenerSpy,
-} = vi.hoisted(() => ({
-  toolsMock: {
-    get: vi.fn(() => [
-      { name: 'translate', isDisable: true },
-      { name: 'color', isDisable: false },
-    ]),
-    set: vi.fn(),
-  },
-  appMock: {
-    isUserWarnedAboutOverlap: true,
-    workspace: {
-      selectionConstraints: null,
-      data: { objects: { shapesData: [] } },
+const { toolsMock, appMock, setStateMock, appActionsMock, initShapesMock, addListenerSpy } =
+  vi.hoisted(() => ({
+    toolsMock: {
+      get: vi.fn(() => [
+        { name: 'translate', isDisable: true },
+        { name: 'color', isDisable: false },
+      ]),
+      set: vi.fn(),
     },
-    fastSelectionConstraints: {
-      mousedown_all_shape: { mode: 'mousedown_all_shape' },
+    appMock: {
+      isUserWarnedAboutOverlap: true,
+      workspace: {
+        selectionConstraints: null,
+        data: { objects: { shapesData: [] } },
+      },
+      fastSelectionConstraints: {
+        mousedown_all_shape: { mode: 'mousedown_all_shape' },
+      },
+      history: {
+        startSituation: null,
+        steps: [],
+      },
+      settings: { gridShown: false },
+      mainCanvasLayer: {
+        shapes: [],
+      },
     },
-    history: {
-      startSituation: null,
+    setStateMock: vi.fn(),
+    appActionsMock: {
+      setTangramState: vi.fn(),
+      setHistoryState: vi.fn(),
     },
-    mainCanvasLayer: {
-      shapes: [],
-    },
-  },
-  setStateMock: vi.fn(),
-  appActionsMock: {
-    setTangramState: vi.fn(),
-    setHistoryState: vi.fn(),
-  },
-  initShapesMock: vi.fn(() => Promise.resolve()),
-  addListenerSpy: vi.spyOn(window, 'addEventListener'),
-}));
+    initShapesMock: vi.fn(() => Promise.resolve()),
+    addListenerSpy: vi.spyOn(window, 'addEventListener'),
+  }));
 
 vi.mock('../../../src/store/tools', () => ({
   tools: toolsMock,
@@ -59,7 +55,7 @@ vi.mock('../../../src/controllers/Tangram/TangramManager', () => ({
 }));
 
 vi.mock('../../../src/controllers/Tangram/Silhouette', () => ({
-  Silhouette: class Silhouette { },
+  Silhouette: class Silhouette {},
 }));
 
 import { SilhouetteCreatorTool } from '../../../src/controllers/Tangram/SilhouetteCreatorTool';
@@ -82,7 +78,8 @@ describe('SilhouetteCreatorTool', () => {
       appMock.fastSelectionConstraints.mousedown_all_shape,
     );
     expect(appActionsMock.setHistoryState).toHaveBeenCalledWith({
-      startSituation: expect.any(Object),
+      startSituation: appMock.workspace.data,
+      startSettings: appMock.settings,
     });
     expect(appActionsMock.setTangramState).toHaveBeenCalledWith({ currentStep: 'start' });
     expect(addListenerSpy).toHaveBeenCalledWith('actions-executed', tool.verifyOverlappingShapes);

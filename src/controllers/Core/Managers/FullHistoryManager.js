@@ -1,8 +1,11 @@
+import { createMonotonicClock, createTimelineStep } from '../../../services/TimelineService';
 import {
-  createMonotonicClock,
-  createTimelineStep,
-} from '../../../services/TimelineService';
-import { appActions, fullHistoryState, historyState, settings, tangramState } from '../../../store/appState';
+  appActions,
+  fullHistoryState,
+  historyState,
+  settings,
+  tangramState,
+} from '../../../store/appState';
 import { gridStore } from '../../../store/gridStore';
 import { app } from '../App';
 import { Coordinates } from '../Objects/Coordinates';
@@ -21,6 +24,13 @@ const syncToolState = (toolDetail) => {
   const { name, currentStep, ...extraState } = toolDetail;
   if (Object.keys(extraState).length > 0) {
     appActions.setToolState(extraState);
+  }
+};
+
+const clearReplayPreview = () => {
+  app.upperCanvasLayer?.removeAllObjects();
+  if (tangramState.get().mode === 'creation') {
+    app.tangramCanvasLayer?.removeAllObjects();
   }
 };
 
@@ -70,9 +80,7 @@ export class FullHistoryManager {
 
   static startBrowsing() {
     const fullHistory = fullHistoryState.get();
-    const numberOfActions = fullHistory.steps.filter(
-      (step) => step.type === 'add-fullstep',
-    ).length;
+    const numberOfActions = fullHistory.steps.filter((step) => step.type === 'add-fullstep').length;
     if (numberOfActions === 0) {
       appActions.addNotification({ message: "L'historique est vide." });
       return;
@@ -118,10 +126,7 @@ export class FullHistoryManager {
   static playBrowsing(onlySingleAction = false) {
     const fullHistory = fullHistoryState.get();
     const delay = FullHistoryManager.getReplayDelayAtIndex(fullHistory.index);
-    const timeoutId = setTimeout(
-      () => FullHistoryManager.executeAllSteps(onlySingleAction),
-      delay,
-    );
+    const timeoutId = setTimeout(() => FullHistoryManager.executeAllSteps(onlySingleAction), delay);
     appActions.setFullHistoryState({
       timeoutId,
       isPlaying: true,
@@ -130,6 +135,7 @@ export class FullHistoryManager {
 
   static async setWorkspaceToStartSituation() {
     const history = historyState.get();
+    clearReplayPreview();
     await app.workspace.initFromObject(history.startSituation);
     applyHistoricalSettings(history.startSettings || {});
     appActions.bumpCanvasRedraw(['main', 'upper', 'grid', 'tangram']);
@@ -139,17 +145,15 @@ export class FullHistoryManager {
     FullHistoryManager.pauseBrowsing();
     const fullHistory = fullHistoryState.get();
     let index = fullHistory.steps.findIndex(
-      (step) =>
-        step.detail?.actionIndex === actionIndex && step.type === 'add-fullstep',
+      (step) => step.detail?.actionIndex === actionIndex && step.type === 'add-fullstep',
     );
     let data = fullHistory.steps[index]?.detail.data;
     if (isForSingleActionPlaying) {
-      index = fullHistory.steps.findIndex(
-        (step) => step.detail?.actionIndex === actionIndex,
-      );
+      index = fullHistory.steps.findIndex((step) => step.detail?.actionIndex === actionIndex);
       data = fullHistory.steps[index - 1]?.detail.data;
     }
     if (data) {
+      clearReplayPreview();
       await app.workspace.initFromObject({ ...data });
       applyHistoricalSettings(data.settings || {});
       appActions.bumpCanvasRedraw(['main', 'upper', 'grid', 'tangram']);
@@ -161,7 +165,10 @@ export class FullHistoryManager {
     let nextIndex = index;
     if (!isForSingleActionPlaying) nextIndex = Math.max(0, index + 1);
     if (actionIndex === 0) nextIndex = 0;
-    appActions.setFullHistoryState({ actionIndex: Math.max(0, actionIndex || 0), index: nextIndex });
+    appActions.setFullHistoryState({
+      actionIndex: Math.max(0, actionIndex || 0),
+      index: nextIndex,
+    });
     appActions.setActiveTool(null);
   }
 
@@ -179,7 +186,10 @@ export class FullHistoryManager {
     }
 
     // Check if it's the last action recorded
-    if (stopReplay && fullHistoryState.get().numberOfActions === fullHistoryState.get().actionIndex) {
+    if (
+      stopReplay &&
+      fullHistoryState.get().numberOfActions === fullHistoryState.get().actionIndex
+    ) {
       FullHistoryManager.stopBrowsing();
       return;
     }
@@ -188,10 +198,7 @@ export class FullHistoryManager {
 
     const index = fullHistoryState.get().index + 1;
     const delay = FullHistoryManager.getReplayDelayAtIndex(index);
-    const timeoutId = setTimeout(
-      () => FullHistoryManager.executeAllSteps(onlySingleAction),
-      delay,
-    );
+    const timeoutId = setTimeout(() => FullHistoryManager.executeAllSteps(onlySingleAction), delay);
     appActions.setFullHistoryState({ index, timeoutId });
   }
 
@@ -208,7 +215,7 @@ export class FullHistoryManager {
     const MAX_ACTION_DELAY_MS = 2000;
     const MAX_DEFAULT_DELAY_MS = 500;
 
-    const isMouse = (
+    const isMouse =
       step.type === 'canvasMouseMove' ||
       step.type === 'canvasMouseDown' ||
       step.type === 'canvasMouseUp' ||
@@ -216,10 +223,11 @@ export class FullHistoryManager {
       step.type === 'mouse-coordinates-changed' ||
       step.type === 'canvasTouchStart' ||
       step.type === 'canvasTouchMove' ||
-      step.type === 'canvasTouchEnd'
-    );
-    const cap = isMouse ? MAX_MOUSE_DELAY_MS
-      : step.type === 'add-fullstep' ? MAX_ACTION_DELAY_MS
+      step.type === 'canvasTouchEnd';
+    const cap = isMouse
+      ? MAX_MOUSE_DELAY_MS
+      : step.type === 'add-fullstep'
+        ? MAX_ACTION_DELAY_MS
         : MAX_DEFAULT_DELAY_MS;
 
     // Prefer recorded deltas for faithful timing; fallback to legacy timestamp diff.
@@ -259,6 +267,7 @@ export class FullHistoryManager {
 
     if (type === 'add-fullstep') {
       const data = detail.data;
+      clearReplayPreview();
       await app.workspace.initFromObject(data);
       applyHistoricalSettings(data?.settings || {});
       if (data.tangram) {
@@ -280,6 +289,9 @@ export class FullHistoryManager {
       window.dispatchEvent(new CustomEvent('close-popup'));
     } else if (type === 'canvasMouseUp') {
       window.dispatchEvent(new CustomEvent(type));
+    } else if (type === 'create-silhouette') {
+      // Événement interne émis par la sérialisation du workspace, pas une action utilisateur.
+      return false;
     } else {
       window.dispatchEvent(new CustomEvent(type, { detail: detail }));
     }
@@ -349,6 +361,7 @@ export class FullHistoryManager {
   static addStep(type, event) {
     const fullHistory = fullHistoryState.get();
     if (fullHistory.isRunning) return;
+    if (type === 'create-silhouette') return;
     const detail = { ...event.detail };
     if (type === 'objectSelected') detail.object = undefined;
     const stepsCount = fullHistory.steps ? fullHistory.steps.length : 0;
@@ -443,17 +456,9 @@ export const initFullHistoryManager = () => {
     FullHistoryManager.addStep('add-fullstep', { detail: event.detail }),
   );
 
-  window.addEventListener('create-silhouette', (event) =>
-    FullHistoryManager.addStep('create-silhouette', event),
-  );
-
   // undo - redo
-  window.addEventListener('undo', (event) =>
-    FullHistoryManager.addStep('undo', event),
-  );
-  window.addEventListener('redo', (event) =>
-    FullHistoryManager.addStep('redo', event),
-  );
+  window.addEventListener('undo', (event) => FullHistoryManager.addStep('undo', event));
+  window.addEventListener('redo', (event) => FullHistoryManager.addStep('redo', event));
 
   window.addEventListener('close-popup', (event) =>
     FullHistoryManager.addStep('close-popup', event),

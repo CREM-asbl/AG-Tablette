@@ -25,16 +25,18 @@ export class SilhouetteCreatorTool extends LitElement {
     currentTools.find((tool) => tool.name === 'color').isDisable = true;
     tools.set([...currentTools]);
     app.isUserWarnedAboutOverlap = false;
-    app.workspace.selectionConstraints =
-      app.fastSelectionConstraints.mousedown_all_shape;
+    app.workspace.selectionConstraints = app.fastSelectionConstraints.mousedown_all_shape;
 
     await TangramManager.initShapes(true);
 
-    if (app.history.startSituation === null) {
+    // L'environnement capture parfois le workspace vide avant le chargement du
+    // kit Tangram. Pour la relecture, le point de départ doit contenir le kit.
+    if (!app.history.steps?.length) {
       appActions.setHistoryState({
         startSituation: {
           ...app.workspace.data,
         },
+        startSettings: { ...app.settings },
       });
     }
     appActions.setTangramState({ currentStep: 'start' });
@@ -44,10 +46,7 @@ export class SilhouetteCreatorTool extends LitElement {
 
   disconnectedCallback() {
     super.disconnectedCallback();
-    window.removeEventListener(
-      'actions-executed',
-      this.verifyOverlappingShapes,
-    );
+    window.removeEventListener('actions-executed', this.verifyOverlappingShapes);
     window.removeEventListener('create-silhouette', this.createSilhouette);
   }
 

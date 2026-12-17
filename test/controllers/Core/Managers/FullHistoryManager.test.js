@@ -20,6 +20,12 @@ vi.mock('../../../../src/controllers/Core/App', () => {
       initFromObject: vi.fn(),
       lastKnownMouseCoordinates: { x: 0, y: 0 },
     },
+    upperCanvasLayer: {
+      removeAllObjects: vi.fn(),
+    },
+    tangramCanvasLayer: {
+      removeAllObjects: vi.fn(),
+    },
   };
 
   return {
@@ -52,7 +58,7 @@ vi.mock('../../../../src/store/appState', () => ({
   },
   tangramState: {
     get: vi.fn(() => ({})),
-  }
+  },
 }));
 
 vi.mock('../../../../src/controllers/Core/Objects/Coordinates', () => ({
@@ -84,7 +90,7 @@ vi.mock('../../../../src/store/gridStore', () => ({
 
 import { app } from '../../../../src/controllers/Core/App';
 import { FullHistoryManager } from '../../../../src/controllers/Core/Managers/FullHistoryManager';
-import { appActions, fullHistoryState } from '../../../../src/store/appState';
+import { appActions, fullHistoryState, tangramState } from '../../../../src/store/appState';
 
 describe('FullHistoryManager', () => {
   beforeEach(() => {
@@ -95,12 +101,14 @@ describe('FullHistoryManager', () => {
     app.fullHistory.isRunning = true;
     app.fullHistory.steps = [];
 
+    vi.mocked(tangramState.get).mockReturnValue({});
+
     vi.mocked(fullHistoryState.get).mockReturnValue({
       index: 0,
       actionIndex: 0,
       numberOfActions: 1,
       isRunning: true,
-      steps: []
+      steps: [],
     });
   });
 
@@ -120,7 +128,7 @@ describe('FullHistoryManager', () => {
       index: 0,
       actionIndex: 0,
       steps: steps,
-      isRunning: true
+      isRunning: true,
     });
 
     await FullHistoryManager.executeStep(0);
@@ -148,7 +156,7 @@ describe('FullHistoryManager', () => {
       index: 0,
       actionIndex: 0,
       steps: steps,
-      isRunning: true
+      isRunning: true,
     });
 
     await FullHistoryManager.executeStep(0);
@@ -175,7 +183,7 @@ describe('FullHistoryManager', () => {
       index: 0,
       actionIndex: 0,
       steps: steps,
-      isRunning: true
+      isRunning: true,
     });
 
     await FullHistoryManager.executeStep(0);
@@ -218,14 +226,80 @@ describe('FullHistoryManager', () => {
     expect(appActions.setTangramState).toHaveBeenCalledWith({
       isSilhouetteShown: true,
     });
-    expect(appActions.bumpCanvasRedraw).toHaveBeenCalledWith([
-      'main',
-      'upper',
-      'grid',
-      'tangram',
-    ]);
+    expect(app.upperCanvasLayer.removeAllObjects).toHaveBeenCalled();
+    expect(appActions.bumpCanvasRedraw).toHaveBeenCalledWith(['main', 'upper', 'grid', 'tangram']);
 
     vi.useRealTimers();
+  });
+
+  it('ignores internal create-silhouette events during replay', async () => {
+    const listener = vi.fn();
+    window.addEventListener('create-silhouette', listener);
+    vi.mocked(fullHistoryState.get).mockReturnValue({
+      index: 0,
+      actionIndex: 0,
+      numberOfActions: 1,
+      isRunning: true,
+      steps: [{ type: 'create-silhouette', detail: {} }],
+    });
+
+    await FullHistoryManager.executeStep(0);
+
+    expect(listener).not.toHaveBeenCalled();
+    window.removeEventListener('create-silhouette', listener);
+  });
+
+  it('does not record internal create-silhouette events', () => {
+    vi.mocked(fullHistoryState.get).mockReturnValue({
+      index: 0,
+      actionIndex: 0,
+      steps: [],
+      isRunning: false,
+    });
+
+    FullHistoryManager.addStep('create-silhouette', { detail: {} });
+
+    expect(appActions.setFullHistoryState).not.toHaveBeenCalled();
+  });
+
+  it('clears the tangram canvas when restoring a creation snapshot', async () => {
+    vi.mocked(tangramState.get).mockReturnValue({ mode: 'creation' });
+    vi.mocked(fullHistoryState.get).mockReturnValue({
+      index: 0,
+      actionIndex: 0,
+      numberOfActions: 1,
+      isRunning: true,
+      steps: [
+        {
+          type: 'add-fullstep',
+          detail: { actionIndex: 1, data: { settings: {}, tangram: { mode: 'creation' } } },
+        },
+      ],
+    });
+
+    await FullHistoryManager.executeStep(0);
+
+    expect(app.tangramCanvasLayer.removeAllObjects).toHaveBeenCalled();
+  });
+
+  it('preserves the target silhouette when restoring a reproduction snapshot', async () => {
+    vi.mocked(tangramState.get).mockReturnValue({ mode: 'reproduction' });
+    vi.mocked(fullHistoryState.get).mockReturnValue({
+      index: 0,
+      actionIndex: 0,
+      numberOfActions: 1,
+      isRunning: true,
+      steps: [
+        {
+          type: 'add-fullstep',
+          detail: { actionIndex: 1, data: { settings: {}, tangram: { mode: 'reproduction' } } },
+        },
+      ],
+    });
+
+    await FullHistoryManager.executeStep(0);
+
+    expect(app.tangramCanvasLayer.removeAllObjects).not.toHaveBeenCalled();
   });
 
   it('records timeline-compatible metadata in addStep', () => {
