@@ -17,7 +17,6 @@ Les règles de sécurité Firebase sont maintenant versionnées dans ce reposito
 | `files` | 🌐 Public | 🔒 Admin seul | Documents d'activités (.agg) |
 | `themes` | 🌐 Public | 🔒 Admin seul | Thèmes d'activités |
 | `modules` | 🌐 Public | 🔒 Admin seul | Modules thématiques |
-| `bugs` | 🔒 Admin seul | 🔒 Serveur seul (endpoint `/api/report-bug` via Admin SDK) | Rapports de bugs utilisateurs |
 
 ### Firebase Storage
 
@@ -266,20 +265,11 @@ allow delete: if false;
 ```
 → Tout le monde peut lire, seuls les admins Firebase peuvent écrire/modifier/supprimer
 
-#### 🐛 Collection bugs : écriture serveur seule (endpoint Astro)
+#### 🐛 Collection bugs : supprimée
 
-Le client n'écrit plus directement dans Firestore. Le flux est :
-`bug-report.service.ts` → `POST /api/report-bug` → validation serveur
-(`src/server/report-bug.ts`) + rate-limit IP/empreinte → création issue GitHub
-via `GITHUB_BUG_TOKEN` → écriture Firestore via Admin SDK (droits serveur).
+Le rapport de bug ne passe plus par Firestore : seul l'issue GitHub est créée
+via `GITHUB_BUG_TOKEN`. Aucune règle Firestore ne concerne plus `bugs`.
 
-Règle active :
-```javascript
-match /bugs/{id} {
-  allow create: if false;
-  allow read, update, delete: if false;
-}
-```
 
 **Protections côté endpoint :**
 - ✅ severity enum strict : `S0 | S1 | S2 | S3`

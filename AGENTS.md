@@ -52,7 +52,7 @@ src/
 - **Imports** : Chemins absolus configurés dans `jsconfig.json`.
 - **Performance** : Utiliser `PerformanceManager.js` (tracé Firebase Performance) pour wrapper les opérations lourdes.
 - **Validation** : Gardes simples et explicites (pas de système générique) ; `safeUpdateStep(step)` dans les contrôleurs pour changer d'état de manière sécurisée.
-- **Erreurs** : `reportError()` (`src/services/bug-report.service.ts`) aux points critiques → endpoint Astro `POST /api/report-bug` (issue GitHub + Firestore `bugs` côté serveur). Ne jamais écrire dans Firestore depuis le client pour les rapports (rules : écriture serveur seule).
+- **Erreurs** : `reportError()` (`src/services/bug-report.service.ts`) aux points critiques → endpoint Astro `POST /api/report-bug` (issue GitHub uniquement). Pas d'enregistrement Firestore.
 
 ## 🔧 Systèmes centraux
 
