@@ -184,22 +184,18 @@ class SettingsPopup extends LitElement {
   _actionHandle(event) {
     switch (event.target.name) {
       case 'settings_automatic_adjustment':
-        app.settings.automaticAdjustment = event.target.checked;
         appActions.updateSettings({ automaticAdjustment: event.target.checked });
         break;
 
       case 'settings_animation_in_geometry_tranformations':
-        app.settings.geometryTransformationAnimation = event.target.checked;
         appActions.updateSettings({ geometryTransformationAnimation: event.target.checked });
         break;
 
       case 'settings_shapes_size':
-        app.settings.shapesSize = parseInt(event.target.value);
         appActions.updateSettings({ shapesSize: parseInt(event.target.value) });
         break;
 
       case 'settings_shapes_pointed':
-        app.settings.areShapesPointed = event.target.checked;
         appActions.updateSettings({ areShapesPointed: event.target.checked });
         window.dispatchEvent(new CustomEvent('refresh'));
         break;

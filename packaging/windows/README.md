@@ -11,7 +11,7 @@
 3. Renseigner :
    - Package ID : réservé Partner Center lié à `9N7GCZKN4404`.
    - Publisher display name : `CREM asbl`, Common Name : le `CN=` du certificat Partner Center.
-   - Version : `1.5.32` (aligner à chaque release ; `pwabuilder-manifest.json` est synchronisé par `scripts/bump-version.mjs`).
+   - Version : `1.5.35` (aligner à chaque release ; `pwabuilder-manifest.json` est synchronisé par `scripts/bump-version.mjs`).
    - Icônes : générées depuis `https://ag.crem.be/images/manifest/maskable_icon.png`.
 4. Télécharger, extraire dans `packaging/windows/` :
    - `MyApp.Store/MyApp.Store.wapproj` + `.sln` + `Package.appxmanifest`.

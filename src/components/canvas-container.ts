@@ -173,8 +173,6 @@ class CanvasContainer extends SignalWatcher(LitElement) {
     app.canvasWidth = this.clientWidth;
     app.canvasHeight = this.clientHeight;
     const selectionDistance = Math.min(app.canvasWidth, app.canvasHeight) / 60;
-    app.settings.selectionDistance = selectionDistance;
-    app.settings.magnetismDistance = selectionDistance;
     appActions.updateSettings({
       selectionDistance,
       magnetismDistance: selectionDistance,

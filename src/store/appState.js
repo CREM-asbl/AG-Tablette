@@ -146,6 +146,7 @@ export const tangramState = signal({
   mode: null, // 'creation' | 'reproduction' | null
   level: null,
   currentFile: null, // Données du fichier chargé
+  defaultColor: '#006CAA',
 });
 
 // Signaux calculés pour des données dérivées
@@ -442,6 +443,7 @@ export const resetWorkspaceState = () => {
     mode: null,
     level: null,
     currentFile: null,
+    defaultColor: '#006CAA',
   });
 
   appActions.setHistoryState({
