@@ -76,7 +76,6 @@ class IconButton extends LitElement {
             value="${this.colorPickerValue}"
             @input="${(e) => {
           if (app.tool.name === 'color') {
-            app.settings.shapesDrawColor = e.target.value;
             appActions.updateSettings({ shapesDrawColor: e.target.value });
             appActions.setCurrentStep('listen');
           }

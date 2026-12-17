@@ -20,7 +20,6 @@ export class TangramManager extends SignalWatcher(LitElement) {
   static async initShapes(isForCreation = false) {
     const ws = kit;
     const zoom = app.workspace.zoomLevel;
-    if (!app.tangram.defaultColor) app.tangram.defaultColor = '#006CAA';
     ws.objects.shapesData.forEach((s) => {
       s.fillColor = isForCreation ? '#000' : app.tangram.defaultColor;
       s.strokeColor = isForCreation ? '#fff' : '#000';
