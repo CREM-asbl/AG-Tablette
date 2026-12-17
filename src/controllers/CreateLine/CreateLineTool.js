@@ -140,6 +140,10 @@ export class CreateLineTool extends Tool {
 
     this.geometryParentObjectId = segment.id;
 
+    appActions.setToolState({
+      numberOfPointsDrawn: this.numberOfPointsDrawn,
+    });
+
     new LineShape({
       layer: 'upper',
       path: segment.getSVGPath('no-scale', true),
@@ -147,9 +151,6 @@ export class CreateLineTool extends Tool {
       strokeWidth: 2,
     });
 
-    appActions.setToolState({
-      numberOfPointsDrawn: this.numberOfPointsDrawn,
-    });
     appActions.setCurrentStep('drawPoint');
   }
 
