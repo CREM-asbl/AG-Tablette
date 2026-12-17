@@ -6,7 +6,7 @@
   "launcherName": "AG mobile",
   "url": "https://ag.crem.be/",
   "manifestUrl": "https://ag.crem.be/manifest.json",
-  "version": "1.5.31",
+  "version": "1.5.32",
   "publisher": {
     "displayName": "CREM asbl",
     "commonName": "CN=À RENSEIGNER (certificat Partner Center)"
@@ -14,7 +14,10 @@
   "classicPackage": {
     "generateAppxPackage": true,
     "generateMsixbundle": true,
-    "targetDeviceFamilies": ["Desktop", "Holographic"],
+    "targetDeviceFamilies": [
+      "Desktop",
+      "Holographic"
+    ],
     "publisherDisplayName": "CREM asbl",
     "publisherCommonName": "CN=À RENSEIGNER"
   }
