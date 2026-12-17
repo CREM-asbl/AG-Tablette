@@ -1,5 +1,6 @@
 import { app } from '@controllers/Core/App';
 import { CreateLineTool } from '@controllers/CreateLine/CreateLineTool';
+import { LineShape } from '@controllers/Core/Objects/Shapes/LineShape';
 import { helpConfigRegistry } from '@services/HelpConfigRegistry';
 import { appActions } from '@store/appState';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -83,13 +84,15 @@ vi.mock('@controllers/Core/Objects/Segment', () => ({
 }));
 
 vi.mock('@controllers/Core/Objects/Shapes/LineShape', () => ({
-  LineShape: class {
-    constructor() {
-      this.id = 'line-' + Math.random();
-      this.segments = [{}];
-      this.vertexes = [{}, {}];
-    }
-  }
+  LineShape: vi.fn(
+    class {
+      constructor() {
+        this.id = 'line-' + Math.random();
+        this.segments = [{}];
+        this.vertexes = [{}, {}];
+      }
+    },
+  ),
 }));
 
 vi.mock('@controllers/Core/Objects/Shapes/ArrowLineShape', () => ({
@@ -164,6 +167,8 @@ describe('CreateLineTool', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    appActions.setToolState.mockReset();
+    appActions.setCurrentStep.mockReset();
     helpConfigRegistry.clear();
     app.tool.selectedTemplate = { name: 'Segment' };
     app.tool.currentStep = 'start';
@@ -198,6 +203,30 @@ describe('CreateLineTool', () => {
 
     expect(appActions.setCurrentStep).toHaveBeenCalledWith('selectReference');
     vi.useRealTimers();
+  });
+
+  it('keeps the reference highlight after the tool state is synchronized', () => {
+    app.tool.currentStep = 'selectReference';
+    appActions.setToolState.mockImplementation(() => {
+      if (app.tool.currentStep === 'selectReference') tool.selectReference();
+    });
+    appActions.setCurrentStep.mockImplementation((step) => {
+      app.tool.currentStep = step;
+      tool[step]?.();
+    });
+
+    tool.objectSelected({
+      id: 'segment-1',
+      isArc: () => false,
+      getSVGPath: () => 'M 0 0 L 10 0',
+    });
+
+    const lastClearOrder =
+      app.upperCanvasLayer.removeAllObjects.mock.invocationCallOrder.at(-1);
+    const highlightOrder = LineShape.mock.invocationCallOrder.at(-1);
+
+    expect(app.tool.currentStep).toBe('drawPoint');
+    expect(highlightOrder).toBeGreaterThan(lastClearOrder);
   });
 
   it('switches to animatePoint after first click in drawPoint', () => {
