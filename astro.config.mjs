@@ -150,8 +150,10 @@ export default defineConfig({
       workbox: {
         // Pré-cache les pages et assets statiques
         globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,woff2}'],
-        // Exclure les fichiers trop gros et les données
-        globIgnores: ['**/data/**'],
+        // Exclure les fichiers trop gros, les données et la page 404
+        // (Workbox normalise 404.html en URL "/404", qui renvoie un statut 404
+        // sur le serveur SSR et fait échouer l'installation du Service Worker)
+        globIgnores: ['**/data/**', '**/404.html'],
         // Cache runtime pour les fichiers d'activités (.agg, .agl)
         runtimeCaching: [
           {
