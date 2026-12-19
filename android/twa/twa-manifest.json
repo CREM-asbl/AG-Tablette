@@ -20,8 +20,8 @@
     "path": "./play-upload-key.jks",
     "alias": "upload"
   },
-  "appVersionName": "1.5.37",
-  "appVersionCode": 10537,
+  "appVersionName": "1.5.38",
+  "appVersionCode": 10538,
   "shortcuts": [
     {
       "name": "Grandeurs",
@@ -89,5 +89,5 @@
   "displayOverride": [
     "window-controls-overlay"
   ],
-  "appVersion": "1.5.37"
+  "appVersion": "1.5.38"
 }
