@@ -4,7 +4,7 @@ Merci de votre intérêt pour contribuer au projet AG-Tablette ! Ce guide vous a
 
 ## 📋 Prérequis
 
-- Node.js 18+ et pnpm
+- Node.js 22+ (Node 24 en CI) et pnpm
 - Git
 - Un éditeur de code (VS Code recommandé)
 - Connaissance de TypeScript/JavaScript, Lit Elements et Astro
@@ -41,8 +41,11 @@ Consultez `AGENTS.md` pour une documentation complète de l'architecture. Points
 src/
 ├── components/     # Web Components Lit réutilisables
 ├── controllers/    # Logique métier (1 outil = 1 controller)
-├── core/          # Systèmes centraux (Performance, Validation)
-├── services/      # Services Firebase et utilitaires
+├── firebase/       # Initialisation et requêtes Firebase
+├── layouts/        # Layouts principaux Lit (ag-main, ag-menu)
+├── pages/          # Routes Astro + endpoint SSR /api/report-bug
+├── server/         # Logique serveur SSR (report-bug GitHub)
+├── services/       # Services métier (sync, cache, export, aide)
 ├── store/         # Gestion d'état avec signaux Lit
 └── utils/         # Fonctions utilitaires pures
 ```
@@ -138,8 +141,7 @@ pnpm run build
 ## 🔀 Workflow Git
 
 ### Branches
-- `master` - Production (protégée)
-- `dev` - Développement principal
+- `master` - Production (protégée, déployée automatiquement via Firebase App Hosting)
 - `feature/nom-fonctionnalite` - Nouvelles fonctionnalités
 - `fix/nom-bug` - Corrections de bugs
 - `refactor/nom-refactor` - Refactoring
@@ -165,12 +167,12 @@ docs(readme): mettre à jour les instructions d'installation
 ```
 
 ### Pull Requests
-1. Créer une branche depuis `dev`
+1. Créer une branche depuis `master`
 2. Faire vos modifications
 3. Écrire/mettre à jour les tests
-4. Vérifier que `pnpm run test:all` passe
+4. Vérifier que `pnpm run test` et `pnpm run build` passent (`pnpm run test:playwright` si parcours UI impacté)
 5. Vérifier que `pnpm run lint` ne donne pas d'erreurs
-6. Créer la PR vers `dev` avec description claire
+6. Créer la PR vers `master` avec description claire
 
 **Template de PR :**
 ```markdown
@@ -243,7 +245,7 @@ export class MonOutilTool extends BaseGeometryTool {
 
 ## 📜 Licence
 
-Voir le fichier LICENSE à la racine du projet.
+Voir le dépôt `CREM-asbl/AG-Tablette` pour les conditions de licence (aucun fichier `LICENSE` présent à la racine actuellement).
 
 ---
 

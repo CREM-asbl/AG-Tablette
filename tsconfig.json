@@ -23,7 +23,8 @@
       "@services/*": ["src/services/*"],
       "@layouts/*": ["src/layouts/*"],
       "@pages/*": ["src/pages/*"],
-      "@types/*": ["src/types/*"]
+      "@types/*": ["src/types/*"],
+      "@db/*": ["src/firebase/*"]
     }
   }
 }
