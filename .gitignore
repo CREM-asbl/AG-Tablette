@@ -28,3 +28,6 @@ android/twa/*.aab
 android/twa/*.apk
 android/twa/play-service-account.json
 dev-dist
+
+# TypeScript incremental build info
+*.tsbuildinfo

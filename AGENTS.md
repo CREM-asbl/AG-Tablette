@@ -6,7 +6,7 @@
 
 ### Architecture générale
 - **Type** : Application web éducative pour géométrie interactive sur tablettes
-- **Framework principal** : Astro 6.x + Lit Elements (Web Components)
+- **Framework principal** : Astro 7.x + Lit Elements (Web Components)
 - **Pattern architectural** : Component-based avec système de controllers modulaires
 - **Build system** : Vite (via Astro)
 - **État** : Production active (CREM-asbl)
@@ -26,10 +26,13 @@ Outils: @lit-labs/signals, ESLint, Prettier, Service Worker
 src/
 ├── components/     # Web Components Lit réutilisables
 ├── controllers/    # Logique métier modulaire (1 outil = 1 controller)
-├── core/          # Systèmes centraux (Performance, Validation)
-├── services/      # Services Firebase et utilitaires
-├── store/         # Gestion d'état (Signals Lit)
-└── utils/         # Fonctions utilitaires pures
+├── firebase/       # Initialisation et requêtes Firebase (Firestore, Storage, Perf)
+├── layouts/        # Layouts principaux Lit (ag-main, ag-menu)
+├── pages/          # Routes Astro (prerendered + endpoint SSR /api/report-bug)
+├── server/         # Logique serveur SSR (report-bug GitHub)
+├── services/       # Services métier (sync, cache, export, aide)
+├── store/          # Gestion d'état (Signals Lit)
+└── utils/          # Fonctions utilitaires pures
 ```
 
 ### Pattern Controller
