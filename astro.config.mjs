@@ -1,6 +1,6 @@
 import apphosting from '@apphosting/astro-adapter';
 import lit from '@astrojs/lit';
-import AstroPWA from '@vite-pwa/astro';
+import { AstroPWAIntegration } from '@vite-pwa/astro';
 import { defineConfig } from 'astro/config';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -17,7 +17,7 @@ export default defineConfig({
   adapter: apphosting({ mode: 'standalone' }),
   integrations: [
     lit(),
-    AstroPWA({
+    AstroPWAIntegration({
       registerType: 'prompt',
       manifestFilename: 'manifest.json',
       includeAssets: [
